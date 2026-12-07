@@ -37,11 +37,6 @@ runs:
         aws-region: eu-west-2
         mask-aws-account-id: true
 
-    - name: Setup Terraform
-      uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
-      with:
-        terraform_version: "1.14.5"
-
     - name: Load secrets
       id: load_secrets
       uses: 1password/load-secrets-action@dafbe7cb03502b260e2b2893c753c352eee545bf # v3.2.1
