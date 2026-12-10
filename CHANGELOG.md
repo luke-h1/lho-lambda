@@ -1,5 +1,11 @@
 # Changelog
 
+## live.4e4fc3f - 2026-12-10
+
+### Breaking changes
+
+- Last.fm is disabled. `/api/now-playing`, `/api/recent-tracks`, and `/api/top-tracks` return empty data with status 200.
+
 ## live.834d40a - 2026-12-07
 
 This release has no user-facing changes.
