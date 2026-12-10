@@ -1,7 +1,5 @@
-using System.Web;
 using Amazon.Lambda.APIGatewayEvents;
 using Amazon.Lambda.Core;
-using Lho.Lambda.Clients.LastFm;
 using Lho.Lambda.Models;
 using Lho.Lambda.Observability;
 using Lho.Lambda.RuntimeConfiguration;
@@ -10,23 +8,11 @@ using Lho.Lambda.Utils;
 
 namespace Lho.Lambda.Functions;
 
-public class ApiFunction(RuntimeConfig runtimeConfig, MemoryCache cache, LastFmApi lastFmApi)
+public class ApiFunction(RuntimeConfig runtimeConfig)
 {
-    private readonly RuntimeConfig _runtimeConfig = runtimeConfig;
-    private readonly MemoryCache _cache = cache;
-    private readonly LastFmApi _lastFmApi = lastFmApi;
 
     public ApiFunction()
       : this(RuntimeConfig.Current)
-    {
-
-    }
-
-    public ApiFunction(RuntimeConfig runtimeConfig)
-      : this(
-        runtimeConfig,
-        new MemoryCache(),
-        new LastFmApi(CreateHttpClient("https://ws.audioscrobbler.com/2.0/"), runtimeConfig.LastFm))
     {
 
     }
@@ -43,7 +29,7 @@ public class ApiFunction(RuntimeConfig runtimeConfig, MemoryCache cache, LastFmA
         await using var invocation = LambdaInvocation.Begin(
           ctx,
           new InvocationDescriptor("api", path, method, consumer),
-          _runtimeConfig.Observability);
+          runtimeConfig.Observability);
 
         APIGatewayHttpApiV2ProxyResponse response;
 
@@ -55,9 +41,9 @@ public class ApiFunction(RuntimeConfig runtimeConfig, MemoryCache cache, LastFmA
                 {
                     "/api/health" => ResponseBuilder.CreateResponse(new HealthResponse("OK"), includeCacheControl: false),
                     "/api/version" => ResponseBuilder.CreateResponse(BuildVersionResponse(), includeCacheControl: false),
-                    "/api/now-playing" => await HandleNowPlaying(ctx, invocation),
-                    "/api/recent-tracks" => await HandleRecentTracks(request),
-                    "/api/top-tracks" => await HandleTopTracks(request, invocation),
+                    "/api/now-playing" => await HandleNowPlaying(invocation),
+                    "/api/recent-tracks" => EmptyRecentTracks(),
+                    "/api/top-tracks" => EmptyTopTracks(),
                     _ => ResponseBuilder.ErrorResponse(404, "Not Found")
                 };
         }
@@ -73,106 +59,32 @@ public class ApiFunction(RuntimeConfig runtimeConfig, MemoryCache cache, LastFmA
 
 
     private async Task<APIGatewayHttpApiV2ProxyResponse> HandleNowPlaying(
-      ILambdaContext context,
       LambdaInvocation invocation)
     {
-        var service = new NowPlayingService(_cache, _lastFmApi, context.Logger, _runtimeConfig.Observability);
+        var service = new NowPlayingService();
         var result = await service.HandleNowPlaying();
         invocation.SetProvider(result.Provider);
 
         return ResponseBuilder.CreateResponse(result.Response, revalidateSeconds: 3);
     }
 
-    private async Task<APIGatewayHttpApiV2ProxyResponse> HandleRecentTracks(
-      APIGatewayHttpApiV2ProxyRequest request)
+    private static APIGatewayHttpApiV2ProxyResponse EmptyRecentTracks()
     {
-        var limit = int.TryParse(GetQueryParam(request.RawQueryString, "limit"), out var parsedLimit)
-          ? Math.Clamp(parsedLimit, 1, 50)
-          : 10;
-
-        var recentTracks = await _lastFmApi.GetRecentTracks(limit);
-        var tracks = (recentTracks.RecentTracks?.Tracks ?? [])
-          .Select(static track => new RecentTrackResponseItem(
-            Title: track.Name,
-            Artist: track.Artist.Text,
-            Album: track.Album.Text,
-            AlbumImageUrl: LargestImageUrl(track.Images),
-            SongUrl: track.Url,
-            NowPlaying: string.Equals(track.Attributes?.NowPlaying, "true", StringComparison.OrdinalIgnoreCase),
-            PlayedAt: long.TryParse(track.Date?.Uts, out var uts) ? uts : null))
-          .ToArray();
-
-        return ResponseBuilder.CreateResponse(new RecentTracksApiResponse(tracks), revalidateSeconds: 30);
+        return ResponseBuilder.CreateResponse(new RecentTracksApiResponse([]), revalidateSeconds: 30);
     }
 
-    private async Task<APIGatewayHttpApiV2ProxyResponse> HandleTopTracks(
-      APIGatewayHttpApiV2ProxyRequest request,
-      LambdaInvocation invocation)
+    private static APIGatewayHttpApiV2ProxyResponse EmptyTopTracks()
     {
-        var timeRange = GetQueryParam(
-          request.RawQueryString,
-          "time_range",
-          "medium_term",
-          ["short_term", "medium_term", "long_term"]);
-        invocation.SetTag(InvocationTags.TimeRange, timeRange);
-        var limit = int.TryParse(GetQueryParam(request.RawQueryString, "limit"), out var parsedLimit) ? parsedLimit : 20;
-
-        var topTracks = await _lastFmApi.GetTopTracks(MapTimeRangeToPeriod(timeRange), limit);
-
-        var tracks = (topTracks.TopTracks?.Tracks ?? []).Select(static track => new TopTrackResponseItem(
-          Title: track.Name,
-          Artist: track.Artist.Name,
-          Album: "",
-          AlbumImageUrl: LargestImageUrl(track.Images),
-          SongUrl: track.Url))
-          .ToArray();
-
-        return ResponseBuilder.CreateResponse(new TopTracksApiResponse(tracks), revalidateSeconds: 300);
-    }
-
-    private static string LargestImageUrl(IReadOnlyList<LastFmImage> images)
-    {
-        return images.LastOrDefault(static image => !string.IsNullOrEmpty(image.Url))?.Url ?? "";
-    }
-
-    private static string MapTimeRangeToPeriod(string timeRange)
-    {
-        return timeRange switch
-        {
-            "short_term" => "1month",
-            "long_term" => "overall",
-            _ => "6month"
-        };
+        return ResponseBuilder.CreateResponse(new TopTracksApiResponse([]), revalidateSeconds: 300);
     }
 
     private VersionResponse BuildVersionResponse()
     {
         return new VersionResponse(
-          Version: _runtimeConfig.Deployment.Version,
-          DeployedAt: _runtimeConfig.Deployment.DeployedAt,
-          DeployedBy: _runtimeConfig.Deployment.DeployedBy,
-          GitSha: _runtimeConfig.Deployment.GitSha);
-    }
-
-    private static string? GetQueryParam(string? rawQueryString, string key)
-    {
-        if (string.IsNullOrEmpty(rawQueryString))
-        {
-            return null;
-        }
-
-        var value = HttpUtility.ParseQueryString(rawQueryString)[key];
-        return string.IsNullOrEmpty(value) ? null : value;
-    }
-
-    private static string GetQueryParam(
-      string? rawQueryString,
-      string key,
-      string defaultValue,
-      IReadOnlyCollection<string> allowedValues)
-    {
-        var value = GetQueryParam(rawQueryString, key);
-        return value is not null && allowedValues.Contains(value) ? value : defaultValue;
+          Version: runtimeConfig.Deployment.Version,
+          DeployedAt: runtimeConfig.Deployment.DeployedAt,
+          DeployedBy: runtimeConfig.Deployment.DeployedBy,
+          GitSha: runtimeConfig.Deployment.GitSha);
     }
 
     private static readonly string[] KnownStages = ["/test", "/staging", "/live", "/prod"];
@@ -236,22 +148,5 @@ public class ApiFunction(RuntimeConfig runtimeConfig, MemoryCache cache, LastFmA
         }
 
         return string.Equals(method, "HEAD", StringComparison.OrdinalIgnoreCase) && path == "/api/health";
-    }
-
-    private static HttpClient CreateHttpClient(string baseAddress)
-    {
-        // Recycle pooled connections so a thawed container does not reuse sockets
-        // that went stale while the Lambda was frozen.
-        var handler = new SocketsHttpHandler
-        {
-            PooledConnectionLifetime = TimeSpan.FromMinutes(2),
-            ConnectTimeout = TimeSpan.FromSeconds(2)
-        };
-
-        return new HttpClient(handler)
-        {
-            BaseAddress = new Uri(baseAddress),
-            Timeout = TimeSpan.FromSeconds(10)
-        };
     }
 }
