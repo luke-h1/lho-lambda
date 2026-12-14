@@ -25,15 +25,11 @@ type Alarm struct {
 }
 
 type Handler struct {
-	discord       *DiscordClient
+	discord       *discordClient
 	observability config.Observability
 }
 
-func NewHandler(discord *DiscordClient, options config.Observability) *Handler {
-	return &Handler{discord: discord, observability: options}
-}
-
-func NewDefaultHandler(cfg config.Config) (*Handler, error) {
+func NewHandler(cfg config.Config) (*Handler, error) {
 	webhookURL, err := cfg.AlarmNotifier.RequireDiscordWebhookURL()
 	if err != nil {
 		return nil, err
@@ -44,7 +40,7 @@ func NewDefaultHandler(cfg config.Config) (*Handler, error) {
 			return http.ErrUseLastResponse
 		},
 	}
-	return NewHandler(NewDiscordClient(httpClient, webhookURL), cfg.Observability), nil
+	return &Handler{discord: newDiscordClient(httpClient, webhookURL), observability: cfg.Observability}, nil
 }
 
 func (h *Handler) Handle(ctx context.Context, event events.SNSEvent) error {

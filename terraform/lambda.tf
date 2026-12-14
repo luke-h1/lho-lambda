@@ -47,18 +47,15 @@ resource "aws_lambda_function" "lambda" {
   architectures = ["arm64"]
   environment {
     variables = {
-      LISTENBRAINZ_USERNAME = var.listenbrainz_username
-      LASTFM_API_KEY        = var.lastfm_api_key
-      LASTFM_USERNAME       = var.lastfm_username
-      SERVICE_NAME          = "now-playing"
-      ENVIRONMENT           = var.env
-      VERSION               = var.app_version
-      DEPLOYED_AT           = timestamp()
-      DEPLOYED_BY           = var.deployed_by
-      GIT_SHA               = var.git_sha
-      SENTRY_DSN            = var.sentry_dsn
-      SENTRY_ENVIRONMENT    = var.env
-      SENTRY_RELEASE        = var.app_version
+      LASTFM_API_KEY  = var.lastfm_api_key
+      LASTFM_USERNAME = var.lastfm_username
+      SERVICE_NAME    = "now-playing"
+      ENVIRONMENT     = var.env
+      VERSION         = var.app_version
+      DEPLOYED_AT     = timestamp()
+      DEPLOYED_BY     = var.deployed_by
+      GIT_SHA         = var.git_sha
+      SENTRY_DSN      = var.sentry_dsn
     }
   }
   tags = merge(var.tags, {

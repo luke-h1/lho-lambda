@@ -2,28 +2,19 @@ package config
 
 import (
 	"errors"
-	"strconv"
 	"strings"
 )
-
-type ListenBrainz struct {
-	Username string
-}
-
-func (l ListenBrainz) RequireUsername() (string, error) {
-	if strings.TrimSpace(l.Username) == "" {
-		return "", errors.New("ListenBrainz username not configured. Ensure LISTENBRAINZ_USERNAME is set")
-	}
-	return l.Username, nil
-}
 
 type LastFm struct {
 	APIKey   string
 	Username string
 }
 
-func (l LastFm) Configured() bool {
-	return l.APIKey != "" && l.Username != ""
+func (l LastFm) Validate() error {
+	if l.APIKey == "" || l.Username == "" {
+		return errors.New("Last.fm credentials not configured. Ensure LASTFM_API_KEY and LASTFM_USERNAME are set")
+	}
+	return nil
 }
 
 type Deployment struct {
@@ -34,12 +25,11 @@ type Deployment struct {
 }
 
 type Observability struct {
-	ServiceName            string
-	EnvironmentName        string
-	Version                string
-	GitSha                 string
-	SentryDsn              string
-	SentryTracesSampleRate float64
+	ServiceName     string
+	EnvironmentName string
+	Version         string
+	GitSha          string
+	SentryDsn       string
 }
 
 type Authorizer struct {
@@ -47,14 +37,14 @@ type Authorizer struct {
 }
 
 func (a Authorizer) RequireAPIKey() (string, error) {
-	if strings.TrimSpace(a.APIKey) == "" {
+	if a.APIKey == "" {
 		return "", errors.New("authorizer API key is not configured. Ensure API_KEY is set")
 	}
 	return a.APIKey, nil
 }
 
 func (a AlarmNotifier) RequireDiscordWebhookURL() (string, error) {
-	if strings.TrimSpace(a.DiscordWebhookURL) == "" {
+	if a.DiscordWebhookURL == "" {
 		return "", errors.New("discord webhook URL is not configured. Ensure DISCORD_WEBHOOK_URL is set")
 	}
 	return a.DiscordWebhookURL, nil
@@ -62,7 +52,6 @@ func (a AlarmNotifier) RequireDiscordWebhookURL() (string, error) {
 
 type Config struct {
 	LastFm        LastFm
-	ListenBrainz  ListenBrainz
 	Deployment    Deployment
 	Observability Observability
 	Authorizer    Authorizer
@@ -79,9 +68,6 @@ func FromEnvironment(getenv func(string) string) Config {
 			APIKey:   optional(getenv, "LASTFM_API_KEY"),
 			Username: optional(getenv, "LASTFM_USERNAME"),
 		},
-		ListenBrainz: ListenBrainz{
-			Username: optional(getenv, "LISTENBRAINZ_USERNAME"),
-		},
 		Deployment: Deployment{
 			Version:    version,
 			DeployedAt: stringOr(getenv, "DEPLOYED_AT", "unknown"),
@@ -89,12 +75,11 @@ func FromEnvironment(getenv func(string) string) Config {
 			GitSha:     gitSha,
 		},
 		Observability: Observability{
-			ServiceName:            stringOr(getenv, "SERVICE_NAME", "now-playing"),
-			EnvironmentName:        envName,
-			Version:                version,
-			GitSha:                 gitSha,
-			SentryDsn:              optional(getenv, "SENTRY_DSN"),
-			SentryTracesSampleRate: ratio(getenv, "SENTRY_TRACES_SAMPLE_RATE", 0.5),
+			ServiceName:     stringOr(getenv, "SERVICE_NAME", "now-playing"),
+			EnvironmentName: envName,
+			Version:         version,
+			GitSha:          gitSha,
+			SentryDsn:       optional(getenv, "SENTRY_DSN"),
 		},
 		Authorizer: Authorizer{
 			APIKey: optional(getenv, "API_KEY"),
@@ -114,14 +99,6 @@ func stringOr(getenv func(string) string, key, defaultValue string) string {
 
 func optional(getenv func(string) string, key string) string {
 	return strings.TrimSpace(getenv(key))
-}
-
-func ratio(getenv func(string) string, key string, defaultValue float64) float64 {
-	parsed, err := strconv.ParseFloat(getenv(key), 64)
-	if err != nil {
-		return defaultValue
-	}
-	return min(max(parsed, 0), 1)
 }
 
 type AlarmNotifier struct {

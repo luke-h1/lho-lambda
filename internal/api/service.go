@@ -7,34 +7,17 @@ import (
 	"sync"
 	"time"
 
-	"github.com/luke-h1/lho-lambda/internal/config"
+	"github.com/luke-h1/lho-lambda/internal/lastfm"
 )
 
 const nowPlayingCacheTTL = 5 * time.Second
 
-type trackSource interface {
-	Name() string
-	NowPlaying(ctx context.Context) (*RecentTrack, error)
-	RecentTracks(ctx context.Context, limit int) ([]RecentTrack, error)
-	TopTracks(ctx context.Context, timeRange string, limit int) ([]TopTrack, error)
-}
-
 type service struct {
-	source   trackSource
-	albumArt *albumArtResolver
-	now      func() time.Time
+	lastFm *lastfm.Client
 
 	mu                sync.Mutex
 	nowPlaying        *NowPlayingResponse
 	nowPlayingExpires time.Time
-}
-
-func newService(source trackSource, oembed thumbnailFetcher, options config.Observability) *service {
-	return &service{
-		source:   source,
-		albumArt: newAlbumArtResolver(oembed, options),
-		now:      time.Now,
-	}
 }
 
 func (s *service) NowPlaying(ctx context.Context) (NowPlayingResponse, error) {
@@ -49,7 +32,7 @@ func (s *service) NowPlaying(ctx context.Context) (NowPlayingResponse, error) {
 
 	s.mu.Lock()
 	s.nowPlaying = &response
-	s.nowPlayingExpires = s.now().Add(nowPlayingCacheTTL)
+	s.nowPlayingExpires = time.Now().Add(nowPlayingCacheTTL)
 	s.mu.Unlock()
 	return response, nil
 }
@@ -57,26 +40,27 @@ func (s *service) NowPlaying(ctx context.Context) (NowPlayingResponse, error) {
 func (s *service) cachedNowPlaying() (NowPlayingResponse, bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.nowPlaying == nil || !s.now().Before(s.nowPlayingExpires) {
+	if s.nowPlaying == nil || !time.Now().Before(s.nowPlayingExpires) {
 		return NowPlayingResponse{}, false
 	}
 	return *s.nowPlaying, true
 }
 
 func (s *service) fetchNowPlaying(ctx context.Context) (NowPlayingResponse, error) {
-	track, err := s.source.NowPlaying(ctx)
+	tracks, err := s.lastFm.RecentTracks(ctx, 1)
 	if err != nil {
-		return NowPlayingResponse{}, fmt.Errorf("fetch playing now: %w", err)
+		return NowPlayingResponse{}, fmt.Errorf("fetch now playing: %w", err)
 	}
-	if track == nil {
+	if len(tracks) == 0 || !tracks[0].IsNowPlaying() {
 		return NowPlayingResponse{Status: http.StatusOK}, nil
 	}
 
+	track := toRecentTrack(tracks[0])
 	return NowPlayingResponse{
 		IsPlaying:     true,
 		Status:        http.StatusOK,
 		Album:         track.Album,
-		AlbumImageURL: s.albumArt.resolve(ctx, track.AlbumImageURL, track.SongURL),
+		AlbumImageURL: track.AlbumImageURL,
 		Artist:        track.Artist,
 		SongURL:       track.SongURL,
 		Title:         track.Title,
@@ -84,26 +68,30 @@ func (s *service) fetchNowPlaying(ctx context.Context) (NowPlayingResponse, erro
 }
 
 func (s *service) RecentTracks(ctx context.Context, limit int) ([]RecentTrack, error) {
-	tracks, err := s.source.RecentTracks(ctx, limit)
+	scrobbles, err := s.lastFm.RecentTracks(ctx, limit)
 	if err != nil {
 		return nil, fmt.Errorf("fetch recent tracks: %w", err)
 	}
 
-	var wg sync.WaitGroup
-	for i := range tracks {
-		wg.Go(func() {
-			tracks[i].AlbumImageURL = s.albumArt.resolve(ctx, tracks[i].AlbumImageURL, tracks[i].SongURL)
-		})
+	tracks := make([]RecentTrack, 0, limit)
+	for _, scrobble := range scrobbles {
+		if len(tracks) == limit {
+			break
+		}
+		tracks = append(tracks, toRecentTrack(scrobble))
 	}
-	wg.Wait()
-
 	return tracks, nil
 }
 
-func (s *service) TopTracks(ctx context.Context, timeRange string, limit int) ([]TopTrack, error) {
-	tracks, err := s.source.TopTracks(ctx, timeRange, limit)
+func (s *service) TopTracks(ctx context.Context, timeRange timeRange, limit int) ([]TopTrack, error) {
+	topTracks, err := s.lastFm.TopTracks(ctx, lastFmPeriods[timeRange], limit)
 	if err != nil {
 		return nil, fmt.Errorf("fetch top tracks: %w", err)
+	}
+
+	tracks := make([]TopTrack, 0, len(topTracks))
+	for _, track := range topTracks {
+		tracks = append(tracks, toTopTrack(track))
 	}
 	return tracks, nil
 }

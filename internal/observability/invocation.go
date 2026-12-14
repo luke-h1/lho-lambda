@@ -3,6 +3,7 @@ package observability
 import (
 	"context"
 	"math"
+	"strconv"
 	"time"
 
 	"github.com/aws/aws-lambda-go/lambdacontext"
@@ -17,16 +18,7 @@ type Descriptor struct {
 	Consumer  string
 }
 
-type invocationMetric struct {
-	FunctionName string
-	Operation    string
-	Route        string
-	Method       string
-	StatusCode   int
-	DurationMs   float64
-	Outcome      string
-	Consumer     string
-}
+var metricTagKeys = []string{TagFunction, TagOperation, TagRoute, TagMethod, TagConsumer}
 
 type Invocation struct {
 	ctx         context.Context
@@ -39,14 +31,14 @@ type Invocation struct {
 }
 
 func Begin(ctx context.Context, descriptor Descriptor, options config.Observability) (context.Context, *Invocation) {
-	tags := map[string]string{
+	tags := withoutEmpty(map[string]string{
 		TagFunction:  lambdacontext.FunctionName,
 		TagRequestID: requestID(ctx),
 		TagOperation: descriptor.Operation,
 		TagRoute:     descriptor.Route,
 		TagMethod:    descriptor.Method,
 		TagConsumer:  descriptor.Consumer,
-	}
+	})
 
 	ctx, transaction := startTransaction(ctx, options, descriptor.Method+" "+descriptor.Route, tags)
 
@@ -61,8 +53,11 @@ func Begin(ctx context.Context, descriptor Descriptor, options config.Observabil
 }
 
 func (i *Invocation) SetTag(key, value string) {
+	if value == "" {
+		return
+	}
 	i.tags[key] = value
-	if value != "" && i.transaction != nil {
+	if i.transaction != nil {
 		i.transaction.SetTag(key, value)
 	}
 }
@@ -93,16 +88,13 @@ func (i *Invocation) Complete(statusCode int, outcome string) {
 	fields[TagOutcome] = outcome
 	LogInfo(i.ctx, i.event(), i.options, fields)
 
-	recordInvocation(i.ctx, invocationMetric{
-		FunctionName: lambdacontext.FunctionName,
-		Operation:    i.descriptor.Operation,
-		Route:        i.descriptor.Route,
-		Method:       i.descriptor.Method,
-		StatusCode:   statusCode,
-		DurationMs:   duration,
-		Outcome:      outcome,
-		Consumer:     i.descriptor.Consumer,
-	}, i.options)
+	metricTags := map[string]string{TagStatusCode: strconv.Itoa(statusCode), TagOutcome: outcome}
+	for _, key := range metricTagKeys {
+		if value, ok := i.tags[key]; ok {
+			metricTags[key] = value
+		}
+	}
+	recordInvocation(i.ctx, duration, i.options, metricTags)
 }
 
 func (i *Invocation) event() string {
@@ -112,11 +104,18 @@ func (i *Invocation) event() string {
 func (i *Invocation) logFields() map[string]any {
 	fields := make(map[string]any, len(i.tags)+3)
 	for key, value := range i.tags {
-		if value != "" {
-			fields[key] = value
-		}
+		fields[key] = value
 	}
 	return fields
+}
+
+func withoutEmpty(tags map[string]string) map[string]string {
+	for key, value := range tags {
+		if value == "" {
+			delete(tags, key)
+		}
+	}
+	return tags
 }
 
 func outcomeFor(statusCode int) string {

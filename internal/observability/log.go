@@ -4,21 +4,14 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"io"
 	"os"
 	"time"
 
 	"github.com/luke-h1/lho-lambda/internal/config"
 )
 
-var LogOutput io.Writer = os.Stdout
-
 func LogInfo(ctx context.Context, event string, options config.Observability, fields map[string]any) {
 	writeLog(ctx, "info", event, options, fields)
-}
-
-func LogWarn(ctx context.Context, event string, err error, options config.Observability, fields map[string]any) {
-	writeLog(ctx, "warn", event, options, withError(fields, err))
 }
 
 func LogError(ctx context.Context, event string, err error, options config.Observability, fields map[string]any) {
@@ -37,13 +30,12 @@ func withError(fields map[string]any, err error) map[string]any {
 
 func writeLog(ctx context.Context, level, event string, options config.Observability, fields map[string]any) {
 	payload := map[string]any{
-		"timestamp":   time.Now().UTC().Format(time.RFC3339Nano),
-		"level":       level,
-		"event":       event,
-		"service":     options.ServiceName,
-		"environment": options.EnvironmentName,
-		"version":     options.Version,
-		"git_sha":     options.GitSha,
+		"timestamp": time.Now().UTC().Format(time.RFC3339Nano),
+		"level":     level,
+		"event":     event,
+	}
+	for key, value := range baseTags(options) {
+		payload[key] = value
 	}
 	if id := requestID(ctx); id != "" {
 		payload[TagRequestID] = id
@@ -54,8 +46,8 @@ func writeLog(ctx context.Context, level, event string, options config.Observabi
 
 	line, err := json.Marshal(payload)
 	if err != nil {
-		_, _ = fmt.Fprintf(LogOutput, `{"level":"error","event":"log.encode_failed","source_event":%q}`+"\n", event)
+		_, _ = fmt.Fprintf(os.Stdout, `{"level":"error","event":"log.encode_failed","source_event":%q}`+"\n", event)
 		return
 	}
-	_, _ = fmt.Fprintln(LogOutput, string(line))
+	_, _ = fmt.Fprintln(os.Stdout, string(line))
 }

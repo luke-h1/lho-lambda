@@ -10,7 +10,7 @@ import (
 )
 
 func main() {
-	handler, err := alarmnotifier.NewDefaultHandler(config.FromEnvironment(os.Getenv))
+	handler, err := alarmnotifier.NewHandler(config.FromEnvironment(os.Getenv))
 	if err != nil {
 		log.Fatal(err)
 	}

@@ -1,6 +1,6 @@
 # lho-lambda
 
-Lambda for lhowsam.com. Serves Spotify API requests
+Lambda for lhowsam.com. Serves listening data from Last.fm
 
 ## Tech Stack
 
@@ -25,10 +25,10 @@ bun run ci
 Run the API on `http://localhost:7000/invoke`:
 
 ```bash
-LISTENBRAINZ_USERNAME=<user> ./scripts/run-local.sh
+LASTFM_API_KEY=<key> LASTFM_USERNAME=<user> ./scripts/run-local.sh
 ```
 
-To read from Last.fm, set `LASTFM_API_KEY` and `LASTFM_USERNAME`. When both are set, the API uses Last.fm and not ListenBrainz. The Last.fm API key must belong to an account with an active Pro subscription.
+The Last.fm API key must belong to an account with an active Pro subscription. Without Pro, the music routes return empty data.
 
 Then send a request:
 
@@ -45,7 +45,7 @@ Build the three Lambda binaries for `linux/arm64` into `.build/release`:
 Run a built binary in the Lambda `provided.al2023` image with the [Runtime Interface Emulator](https://github.com/aws/aws-lambda-runtime-interface-emulator). This needs Docker. The script builds first, then serves `lambda-package` on port 9000:
 
 ```bash
-LISTENBRAINZ_USERNAME=<user> bun run rie
+LASTFM_API_KEY=<key> LASTFM_USERNAME=<user> bun run rie
 ```
 
 Then send an API Gateway HTTP API (v2) event:

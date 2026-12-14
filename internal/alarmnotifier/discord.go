@@ -27,16 +27,16 @@ type embed struct {
 	Color       int    `json:"color"`
 }
 
-type DiscordClient struct {
+type discordClient struct {
 	httpClient *http.Client
 	webhookURL string
 }
 
-func NewDiscordClient(httpClient *http.Client, webhookURL string) *DiscordClient {
-	return &DiscordClient{httpClient: httpClient, webhookURL: webhookURL}
+func newDiscordClient(httpClient *http.Client, webhookURL string) *discordClient {
+	return &discordClient{httpClient: httpClient, webhookURL: webhookURL}
 }
 
-func (c *DiscordClient) SendAlarm(ctx context.Context, alarm Alarm, environmentName string) error {
+func (c *discordClient) SendAlarm(ctx context.Context, alarm Alarm, environmentName string) error {
 	body, err := json.Marshal(webhookPayload{
 		Content: truncate(fmt.Sprintf("CW alarm **%s** -> `%s`", alarm.AlarmName, alarm.NewStateValue), contentLimit),
 		Embeds: []embed{{

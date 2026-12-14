@@ -25,14 +25,12 @@ resource "aws_lambda_function" "api_authorizer" {
 
   environment {
     variables = {
-      API_KEY            = var.api_key
-      SERVICE_NAME       = "now-playing"
-      ENVIRONMENT        = var.env
-      VERSION            = var.app_version
-      GIT_SHA            = var.git_sha
-      SENTRY_DSN         = var.sentry_dsn
-      SENTRY_ENVIRONMENT = var.env
-      SENTRY_RELEASE     = var.app_version
+      API_KEY      = var.api_key
+      SERVICE_NAME = "now-playing"
+      ENVIRONMENT  = var.env
+      VERSION      = var.app_version
+      GIT_SHA      = var.git_sha
+      SENTRY_DSN   = var.sentry_dsn
     }
   }
 

@@ -2,7 +2,6 @@ package observability
 
 import (
 	"context"
-	"strconv"
 	"sync"
 	"time"
 
@@ -11,7 +10,10 @@ import (
 	"github.com/luke-h1/lho-lambda/internal/config"
 )
 
-const errorFlushTimeout = 2 * time.Second
+const (
+	errorFlushTimeout = 2 * time.Second
+	tracesSampleRate  = 0.5
+)
 
 var (
 	sentryOnce  sync.Once
@@ -32,10 +34,8 @@ func initSentry(options config.Observability) bool {
 		Environment:      options.EnvironmentName,
 		Release:          options.Version,
 		AttachStacktrace: true,
-		SampleRate:       1.0,
-		MaxBreadcrumbs:   50,
 		EnableTracing:    true,
-		TracesSampleRate: options.SentryTracesSampleRate,
+		TracesSampleRate: tracesSampleRate,
 	})
 	if err != nil {
 		LogError(context.Background(), "sentry.init_failed", err, options, nil)
@@ -73,30 +73,19 @@ func startTransaction(ctx context.Context, options config.Observability, name st
 	return transaction.Context(), transaction
 }
 
-func recordInvocation(ctx context.Context, metric invocationMetric, options config.Observability) {
+func recordInvocation(ctx context.Context, durationMs float64, options config.Observability, tags map[string]string) {
 	if !ensureSentry(options) {
 		return
 	}
 
-	attributes := []attribute.Builder{
-		attribute.String("service", options.ServiceName),
-		attribute.String("environment", options.EnvironmentName),
-		attribute.String("version", options.Version),
-		attribute.String("git_sha", options.GitSha),
-		attribute.String(TagFunction, metric.FunctionName),
-		attribute.String(TagOperation, metric.Operation),
-		attribute.String(TagRoute, metric.Route),
-		attribute.String(TagMethod, metric.Method),
-		attribute.String(TagStatusCode, strconv.Itoa(metric.StatusCode)),
-		attribute.String(TagOutcome, metric.Outcome),
-	}
-	if metric.Consumer != "" {
-		attributes = append(attributes, attribute.String(TagConsumer, metric.Consumer))
-	}
+	var attributes []attribute.Builder
+	applyTags(func(key, value string) {
+		attributes = append(attributes, attribute.String(key, value))
+	}, options, tags)
 
 	meter := sentry.NewMeter(ctx)
 	meter.Count("lambda.invocation", 1, sentry.WithAttributes(attributes...))
-	meter.Distribution("lambda.invocation.duration", metric.DurationMs,
+	meter.Distribution("lambda.invocation.duration", durationMs,
 		sentry.WithUnit(sentry.UnitMillisecond), sentry.WithAttributes(attributes...))
 }
 
@@ -108,13 +97,10 @@ func hubFrom(ctx context.Context) *sentry.Hub {
 }
 
 func applyTags(set func(key, value string), options config.Observability, tags map[string]string) {
-	set("service", options.ServiceName)
-	set("environment", options.EnvironmentName)
-	set("version", options.Version)
-	set("git_sha", options.GitSha)
+	for key, value := range baseTags(options) {
+		set(key, value)
+	}
 	for key, value := range tags {
-		if value != "" {
-			set(key, value)
-		}
+		set(key, value)
 	}
 }

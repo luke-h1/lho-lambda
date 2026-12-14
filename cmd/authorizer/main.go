@@ -10,7 +10,7 @@ import (
 )
 
 func main() {
-	handler, err := authorizer.NewDefaultHandler(config.FromEnvironment(os.Getenv))
+	handler, err := authorizer.NewHandler(config.FromEnvironment(os.Getenv))
 	if err != nil {
 		log.Fatal(err)
 	}

@@ -21,7 +21,8 @@ exec docker run --rm \
   --platform linux/arm64 \
   -p "$PORT:8080" \
   -v "$PWD/$TASK_DIR:/var/task:ro" \
-  -e LISTENBRAINZ_USERNAME \
+  -e LASTFM_API_KEY \
+  -e LASTFM_USERNAME \
   -e API_KEY \
   -e SENTRY_DSN \
   -e ENVIRONMENT=local \

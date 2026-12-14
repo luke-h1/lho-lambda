@@ -36,8 +36,7 @@ type ArtistValue struct {
 }
 
 type Image struct {
-	URL  string `json:"#text"`
-	Size string `json:"size"`
+	URL string `json:"#text"`
 }
 
 type TrackAttributes struct {
@@ -45,7 +44,7 @@ type TrackAttributes struct {
 }
 
 type Date struct {
-	Uts string `json:"uts"`
+	Uts int64 `json:"uts,string"`
 }
 
 func LargestImageURL(images []Image) string {

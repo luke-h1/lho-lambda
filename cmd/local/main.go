@@ -12,7 +12,7 @@ import (
 )
 
 func main() {
-	handler, err := api.NewDefaultHandler(config.FromEnvironment(os.Getenv))
+	handler, err := api.NewHandler(config.FromEnvironment(os.Getenv))
 	if err != nil {
 		log.Fatal(err)
 	}

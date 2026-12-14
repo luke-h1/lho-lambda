@@ -1,5 +1,7 @@
 package config
 
+import "strings"
+
 const UnknownConsumer = "unknown"
 
 var validConsumers = map[string]bool{
@@ -8,7 +10,8 @@ var validConsumers = map[string]bool{
 	"lhowsam-local": true,
 }
 
-func NormaliseConsumer(consumer string) string {
+func ConsumerFromHeaders(headers map[string]string) string {
+	consumer := HeaderValue(headers, "x-consumer")
 	switch {
 	case consumer == "":
 		return ""
@@ -17,4 +20,13 @@ func NormaliseConsumer(consumer string) string {
 	default:
 		return UnknownConsumer
 	}
+}
+
+func HeaderValue(headers map[string]string, key string) string {
+	for headerKey, value := range headers {
+		if strings.EqualFold(headerKey, key) {
+			return value
+		}
+	}
+	return ""
 }

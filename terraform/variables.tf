@@ -9,22 +9,16 @@ variable "env" {
   description = "The environment to deploy to"
 }
 
-variable "listenbrainz_username" {
-  type        = string
-  description = "ListenBrainz username"
-}
-
 variable "lastfm_api_key" {
   type        = string
-  description = "Last.fm API key. When set with lastfm_username, Last.fm is used in place of ListenBrainz"
-  default     = ""
+  description = "Last.fm API key"
   sensitive   = true
 }
 
 variable "lastfm_username" {
   type        = string
   description = "Last.fm username"
-  default     = ""
+  sensitive   = true
 }
 
 variable "zone_id" {
