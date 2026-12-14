@@ -78,13 +78,13 @@ Every merge to `main` deploys live. The release workflow then writes the waiting
 bun run release:notes pending
 ```
 
-The Go build does not use Bun. Bun runs the changesets, the CI script (`bun run ci`), the RIE commands and the commit hooks.
+The Go build does not use Bun. Bun runs the changesets, the CI script (`bun run ci`) and the RIE commands, and `bun install` installs the commit hooks.
 
 ## Commit Hooks
 
 `bun install` sets up the [husky](https://typicode.github.io/husky/) hooks:
 
-- `pre-commit` stops when Go files have unstaged changes, then runs `gofmt` on the staged Go files and `go vet ./...`
+- `pre-commit` stops when Go files have unstaged changes, then checks that the staged Go files are `gofmt`-formatted (it does not format them; run `gofmt -w`) and runs `go vet ./...`
 - `commit-msg` runs [commitlint](https://commitlint.js.org/) with the conventional commit rules
 
 Denote a breaking change by adding `!` after the type or scope, for example `feat!: drop legacy payload shape` or `feat(api)!: drop legacy payload shape`.
