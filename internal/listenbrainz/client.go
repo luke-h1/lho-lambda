@@ -71,7 +71,7 @@ func (c *Client) get(ctx context.Context, pathFormat string, query url.Values, t
 	}
 
 	if err := json.Unmarshal(body, target); err != nil {
-		return fmt.Errorf("decode listenbrainz response: %w", err)
+		return fmt.Errorf("decode listenbrainz response (HTTP %d, %s): %q: %w", response.StatusCode, response.Header.Get("Content-Type"), snippet(body), err)
 	}
 	return nil
 }
@@ -119,4 +119,12 @@ func (c *Client) TopRecordings(ctx context.Context, statsRange string, count int
 		return nil, err
 	}
 	return response.Payload.Recordings, nil
+}
+
+func snippet(body []byte) string {
+	const limit = 300
+	if len(body) > limit {
+		return string(body[:limit])
+	}
+	return string(body)
 }
