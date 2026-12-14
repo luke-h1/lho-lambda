@@ -1,4 +1,4 @@
-import { readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import readChangesets from '@changesets/read';
 
@@ -8,6 +8,7 @@ type Bump = Changeset['releases'][number]['type'];
 const CHANGESET_DIR = '.changeset';
 const DEFAULT_CHANGELOG = 'CHANGELOG.md';
 const NO_CHANGES = 'This release has no user-facing changes.';
+const EMPTY_CHANGELOG = '# Changelog\n';
 
 const BUMP_ORDER: Bump[] = ['major', 'minor', 'patch'];
 
@@ -172,7 +173,7 @@ async function release(args: string[]): Promise<void> {
   const changesets = await readValidChangesets();
   const body = renderNotes(collectNotes(changesets), 3);
 
-  const changelog = readFileSync(changelogPath, 'utf8');
+  const changelog = readChangelog(changelogPath);
   const existing = findSection(changelog, version);
   let updated: string;
   if (existing && body) {
@@ -197,10 +198,16 @@ async function release(args: string[]): Promise<void> {
   );
 }
 
+function readChangelog(changelogPath: string): string {
+  return existsSync(changelogPath)
+    ? readFileSync(changelogPath, 'utf8')
+    : EMPTY_CHANGELOG;
+}
+
 function show(args: string[]): void {
   const version = requiredFlag(args, '--version');
   const changelogPath = flag(args, '--changelog') ?? DEFAULT_CHANGELOG;
-  const changelog = readFileSync(changelogPath, 'utf8');
+  const changelog = readChangelog(changelogPath);
   const section = findSection(changelog, version);
   if (!section) {
     throw new Error(`${changelogPath} has no section for ${version}`);
