@@ -1,8 +1,7 @@
 #!/bin/bash
 
-# Usage: ./scripts/test-simple.sh [path] [method]
-# Example: ./scripts/test-simple.sh /api/healthcheck GET
-# Example: ./scripts/test-simple.sh /api/now-playing GET
+# Usage: ./scripts/test-routes.sh [path] [method]
+# Example: ./scripts/test-routes.sh /api/health GET
 
 PATH_TO_TEST="${1:-/}"
 METHOD="${2:-GET}"

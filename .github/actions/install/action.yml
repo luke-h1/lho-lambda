@@ -7,22 +7,15 @@ runs:
       run: git stash && git pull --rebase
       shell: bash
 
-    - name: Setup .NET
-      uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
+    - name: Setup Go
+      uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
       with:
-        dotnet-version: "10.0.x"
-
-    - name: Restore dependencies
-      shell: bash
-      run: dotnet restore Lho.Lambda.slnx
+        go-version-file: go.mod
 
     - name: Build
       shell: bash
-      run: |
-        dotnet build src/Lho.Lambda/Lho.Lambda.csproj --no-restore
-        dotnet build src/Lho.Lambda.Authorizer/Lho.Lambda.Authorizer.csproj --no-restore
-        dotnet build src/Lho.Lambda.Local/Lho.Lambda.Local.csproj --no-restore
+      run: go build ./...
 
     - name: Test
       shell: bash
-      run: dotnet test src/Lho.Lambda.Tests/Lho.Lambda.Tests.csproj --no-restore
+      run: go test ./...

@@ -1,0 +1,13 @@
+if ! git diff --quiet -- '*.go'; then
+  echo "pre-commit: stage or stash the unstaged Go changes first, so the checks run on what you commit"
+  exit 1
+fi
+
+unformatted=$(git diff --cached --name-only -z --diff-filter=ACMR -- '*.go' | xargs -0 gofmt -l --)
+if [ -n "$unformatted" ]; then
+  echo "gofmt: run 'gofmt -w' on these files:"
+  echo "$unformatted"
+  exit 1
+fi
+
+go vet ./...

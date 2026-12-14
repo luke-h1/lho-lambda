@@ -1,12 +1,60 @@
 # lho-lambda
 
-Lambda for lhowsam.com. Handles Spotify API requests
+Lambda for lhowsam.com. Serves listening data from Last.fm
 
-## Tech stack
+## Tech Stack
 
 - [AWS Lambda](https://aws.amazon.com/lambda/)
 - [Terraform](https://www.terraform.io/)
-- [C#](https://dotnet.microsoft.com/en-us/languages/csharp)
+- [Go](https://go.dev/)
+
+## Development
+
+Run the tests:
+
+```bash
+go test ./...
+```
+
+Run the CI checks (gofmt, go vet, go test -race, the Lambda build and the bun tests):
+
+```bash
+bun run ci
+```
+
+Run the API on `http://localhost:7000/invoke`:
+
+```bash
+LASTFM_API_KEY=your-lastfm-api-key LASTFM_USERNAME=your-lastfm-username ./scripts/run-local.sh
+```
+
+The Last.fm API key must belong to an account with an active Pro subscription. Without Pro, the music routes return empty data.
+
+Then send a request:
+
+```bash
+./scripts/test-routes.sh /api/now-playing
+```
+
+Build the three Lambda binaries for `linux/arm64` into `.build/release`:
+
+```bash
+./scripts/build.sh
+```
+
+Run a built binary in the Lambda `provided.al2023` image with the [Runtime Interface Emulator](https://github.com/aws/aws-lambda-runtime-interface-emulator). This needs Docker. The script builds first, then serves `lambda-package` on port 9000:
+
+```bash
+LASTFM_API_KEY=your-lastfm-api-key LASTFM_USERNAME=your-lastfm-username bun run rie
+```
+
+Then send an API Gateway HTTP API (v2) event:
+
+```bash
+bun run rie:invoke '/api/recent-tracks?limit=5'
+```
+
+Pass a different package to run it, for example `bun run rie authorizer-package`. Set `SKIP_BUILD=1` to use the binary that is already in `.build/release`.
 
 ## Changelog
 
@@ -30,15 +78,13 @@ Every merge to `main` deploys live. The release workflow then writes the waiting
 bun run release:notes pending
 ```
 
-Bun is only necessary for the changesets. The .NET build does not use it.
+The Go build does not use Bun. Bun runs the changesets, the CI script (`bun run ci`) and the RIE commands, and `bun install` installs the commit hooks.
 
-## Commit hooks
+## Commit Hooks
 
-```bash
-uv tool install pre-commit
-uv tool install commitizen
-pre-commit install
-pre-commit install --hook-type commit-msg
-```
+`bun install` sets up the [husky](https://typicode.github.io/husky/) hooks:
+
+- `pre-commit` stops when Go files have unstaged changes, then checks that the staged Go files are `gofmt`-formatted (it does not format them; run `gofmt -w`) and runs `go vet ./...`
+- `commit-msg` runs [commitlint](https://commitlint.js.org/) with the conventional commit rules
 
 Denote a breaking change by adding `!` after the type or scope, for example `feat!: drop legacy payload shape` or `feat(api)!: drop legacy payload shape`.

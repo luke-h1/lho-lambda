@@ -24,10 +24,10 @@ runs:
       with:
         terraform_version: "1.14.5"
 
-    - name: Setup .NET
-      uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
+    - name: Setup Go
+      uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
       with:
-        dotnet-version: "10.0.x"
+        go-version-file: go.mod
 
     - name: Configure AWS Credentials
       uses: aws-actions/configure-aws-credentials@50ac8dd1e1b10d09dac7b8727528b91bed831ac0 # v3.0.2
@@ -83,25 +83,7 @@ runs:
 
     - name: Build functions for Lambda
       shell: bash
-      run: |
-        dotnet publish src/Lho.Lambda/Lho.Lambda.csproj \
-          --configuration Release \
-          --runtime linux-arm64 \
-          --self-contained false \
-          -p:PublishReadyToRun=true \
-          --output .build/release/lambda-package
-        dotnet publish src/Lho.Lambda.Authorizer/Lho.Lambda.Authorizer.csproj \
-          --configuration Release \
-          --runtime linux-arm64 \
-          --self-contained false \
-          -p:PublishReadyToRun=true \
-          --output .build/release/authorizer-package
-        dotnet publish src/Lho.Lambda.AlarmNotifier/Lho.Lambda.AlarmNotifier.csproj \
-          --configuration Release \
-          --runtime linux-arm64 \
-          --self-contained false \
-          -p:PublishReadyToRun=true \
-          --output .build/release/alarm-notifier-package
+      run: ./scripts/build.sh
 
     - name: Get version
       id: version
