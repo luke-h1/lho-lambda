@@ -13,6 +13,7 @@ function repo(changesets: Record<string, string>): string {
     JSON.stringify({ baseBranch: 'main' }),
   );
   writeFileSync(join(dir, 'CHANGELOG.md'), '# Changelog\n');
+  writeFileSync(join(dir, 'package.json'), '{"name": "lho-lambda", "version": "1.0.0"}\n');
   for (const [name, body] of Object.entries(changesets)) {
     writeFileSync(join(dir, '.changeset', `${name}.md`), body);
   }

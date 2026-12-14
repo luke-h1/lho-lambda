@@ -23,10 +23,12 @@ bun run changeset -- --empty
 ```
 
 The notes stay here until the next live release. Every merge to `main` deploys
-live, and the release job then moves the notes into `CHANGELOG.md` under that
-release's `live.<sha>` version and deletes the files. The bump type only picks
-the heading. Releases are named after the commit, not a semver number, so no
-changeset changes a version.
+live with a semantic version. The highest bump in the waiting changesets picks
+the next version from `package.json`: `major` gives `2.0.0` after `1.4.2`,
+`minor` gives `1.5.0` and `patch` gives `1.4.3`. With no bump (only empty
+changesets), the release is a patch. The release job then moves the notes into
+`CHANGELOG.md` under that version, sets `package.json` to it, deletes the files
+and tags the commit `v<version>`. The bump type also picks the heading.
 
 A note with text and no bump, or a bump and no text, fails the check and the release.
 

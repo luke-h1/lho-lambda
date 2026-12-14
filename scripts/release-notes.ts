@@ -7,6 +7,7 @@ type Bump = Changeset['releases'][number]['type'];
 
 const CHANGESET_DIR = '.changeset';
 const DEFAULT_CHANGELOG = 'CHANGELOG.md';
+const PACKAGE_JSON = 'package.json';
 const NO_CHANGES = 'This release has no user-facing changes.';
 const EMPTY_CHANGELOG = '# Changelog\n';
 
@@ -160,6 +161,38 @@ function appendToSection(
   return `${changelog.slice(0, existing.start)}${merged}\n\n${changelog.slice(existing.end).trimStart()}`;
 }
 
+function releaseBump(changesets: Changeset[]): Bump {
+  const bumps = new Set(
+    changesets.flatMap(changeset => changeset.releases.map(r => r.type)),
+  );
+  return BUMP_ORDER.find(bump => bumps.has(bump)) ?? 'patch';
+}
+
+function bumpVersion(current: string, bump: Bump): string {
+  const match = /^(\d+)\.(\d+)\.(\d+)$/.exec(current);
+  if (!match) {
+    throw new Error(`${PACKAGE_JSON} version '${current}' is not MAJOR.MINOR.PATCH`);
+  }
+  const [major, minor, patch] = match.slice(1).map(Number);
+  switch (bump) {
+    case 'major':
+      return `${major + 1}.0.0`;
+    case 'minor':
+      return `${major}.${minor + 1}.0`;
+    default:
+      return `${major}.${minor}.${patch + 1}`;
+  }
+}
+
+function readPackage(): { version: string } & Record<string, unknown> {
+  return JSON.parse(readFileSync(PACKAGE_JSON, 'utf8'));
+}
+
+async function next(): Promise<void> {
+  const changesets = await readValidChangesets();
+  console.log(bumpVersion(readPackage().version, releaseBump(changesets)));
+}
+
 async function pending(args: string[]): Promise<void> {
   const notes = collectNotes(await readValidChangesets());
   const rendered = renderNotes(notes, levelFlag(args));
@@ -187,6 +220,10 @@ async function release(args: string[]): Promise<void> {
     );
   }
   writeFileSync(changelogPath, updated);
+  writeFileSync(
+    PACKAGE_JSON,
+    `${JSON.stringify({ ...readPackage(), version }, null, 2)}\n`,
+  );
 
   for (const changeset of changesets) {
     rmSync(join(CHANGESET_DIR, `${changeset.id}.md`));
@@ -218,6 +255,9 @@ function show(args: string[]): void {
 async function main(): Promise<void> {
   const [command, ...args] = process.argv.slice(2);
   switch (command) {
+    case 'next':
+      await next();
+      return;
     case 'pending':
       await pending(args);
       return;
@@ -229,7 +269,7 @@ async function main(): Promise<void> {
       return;
     default:
       throw new Error(
-        'Usage: bun scripts/release-notes.ts <pending [--level 3] | release --version <version> [--date YYYY-MM-DD] [--changelog path] | show --version <version> [--changelog path]>',
+        'Usage: bun scripts/release-notes.ts <next | pending [--level 3] | release --version <version> [--date YYYY-MM-DD] [--changelog path] | show --version <version> [--changelog path]>',
       );
   }
 }

@@ -72,9 +72,10 @@ bun run changeset -- --empty
 
 A note with text and no bump, or a bump and no text, fails the check.
 
-Every merge to `main` deploys live. The release workflow then writes the waiting notes into `CHANGELOG.md` under that release's `live.<sha>` version, deletes the files and puts the same notes in the GitHub release. Preview the notes that are waiting:
+Every merge to `main` deploys live with a semantic version. The highest bump in the waiting changesets picks it (a release with no bump is a patch). The release workflow then writes the notes into `CHANGELOG.md` under that version, sets `package.json` to it, deletes the files, tags the commit `v<version>` and puts the same notes in the GitHub release. Preview the next version and the notes that are waiting:
 
 ```bash
+bun run release:notes next
 bun run release:notes pending
 ```
 
