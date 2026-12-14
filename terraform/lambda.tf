@@ -48,6 +48,8 @@ resource "aws_lambda_function" "lambda" {
   environment {
     variables = {
       LISTENBRAINZ_USERNAME = var.listenbrainz_username
+      LASTFM_API_KEY        = var.lastfm_api_key
+      LASTFM_USERNAME       = var.lastfm_username
       SERVICE_NAME          = "now-playing"
       ENVIRONMENT           = var.env
       VERSION               = var.app_version

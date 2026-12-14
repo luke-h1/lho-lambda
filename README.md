@@ -28,6 +28,8 @@ Run the API on `http://localhost:7000/invoke`:
 LISTENBRAINZ_USERNAME=<user> ./scripts/run-local.sh
 ```
 
+To read from Last.fm, set `LASTFM_API_KEY` and `LASTFM_USERNAME`. When both are set, the API uses Last.fm and not ListenBrainz. The Last.fm API key must belong to an account with an active Pro subscription.
+
 Then send a request:
 
 ```bash

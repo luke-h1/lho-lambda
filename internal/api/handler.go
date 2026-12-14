@@ -2,15 +2,18 @@ package api
 
 import (
 	"context"
+	"fmt"
 	"net"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/aws/aws-lambda-go/events"
 	"github.com/luke-h1/lho-lambda/internal/config"
+	"github.com/luke-h1/lho-lambda/internal/lastfm"
 	"github.com/luke-h1/lho-lambda/internal/listenbrainz"
 	"github.com/luke-h1/lho-lambda/internal/observability"
 	"github.com/luke-h1/lho-lambda/internal/spotify"
@@ -18,11 +21,7 @@ import (
 
 var knownStages = []string{"/test", "/staging", "/live", "/prod"}
 
-var timeRanges = map[string]string{
-	"short_term":  "month",
-	"medium_term": "half_yearly",
-	"long_term":   "all_time",
-}
+var timeRanges = []string{"short_term", "medium_term", "long_term"}
 
 const responseReserve = 500 * time.Millisecond
 
@@ -32,25 +31,36 @@ type Handler struct {
 	service       *service
 }
 
-func NewHandler(deployment config.Deployment, options config.Observability, listenBrainz listenBrainzClient, oembed thumbnailFetcher) *Handler {
+func NewHandler(deployment config.Deployment, options config.Observability, source trackSource, oembed thumbnailFetcher) *Handler {
 	return &Handler{
 		deployment:    deployment,
 		observability: options,
-		service:       newService(listenBrainz, oembed, options),
+		service:       newService(source, oembed, options),
 	}
 }
 
 func NewDefaultHandler(cfg config.Config) (*Handler, error) {
-	username, err := cfg.ListenBrainz.RequireUsername()
+	httpClient := NewHTTPClient()
+	source, err := newTrackSource(cfg, httpClient)
 	if err != nil {
 		return nil, err
 	}
-	httpClient := NewHTTPClient()
 	return NewHandler(
 		cfg.Deployment,
 		cfg.Observability,
-		listenbrainz.NewClient(httpClient, listenbrainz.DefaultBaseURL, username),
+		source,
 		spotify.NewOEmbedClient(httpClient, spotify.DefaultOEmbedBaseURL)), nil
+}
+
+func newTrackSource(cfg config.Config, httpClient *http.Client) (trackSource, error) {
+	if cfg.LastFm.Configured() {
+		return lastFmSource{client: lastfm.NewClient(httpClient, lastfm.DefaultBaseURL, cfg.LastFm.APIKey, cfg.LastFm.Username)}, nil
+	}
+	username, err := cfg.ListenBrainz.RequireUsername()
+	if err != nil {
+		return nil, fmt.Errorf("%w, or set LASTFM_API_KEY and LASTFM_USERNAME", err)
+	}
+	return listenBrainzSource{client: listenbrainz.NewClient(httpClient, listenbrainz.DefaultBaseURL, username)}, nil
 }
 
 func NewHTTPClient() *http.Client {
@@ -99,6 +109,7 @@ func (h *Handler) route(ctx context.Context, invocation *observability.Invocatio
 	}
 
 	query, _ := url.ParseQuery(rawQuery)
+	invocation.SetTag(observability.TagProvider, h.service.source.Name())
 
 	switch path {
 	case "/api/health":
@@ -129,12 +140,12 @@ func (h *Handler) route(ctx context.Context, invocation *observability.Invocatio
 
 	case "/api/top-tracks":
 		timeRange := query.Get("time_range")
-		if _, ok := timeRanges[timeRange]; !ok {
+		if !slices.Contains(timeRanges, timeRange) {
 			timeRange = "medium_term"
 		}
 		invocation.SetTag(observability.TagTimeRange, timeRange)
 
-		tracks, err := h.service.TopTracks(ctx, timeRanges[timeRange], parseLimit(query, 20))
+		tracks, err := h.service.TopTracks(ctx, timeRange, parseLimit(query, 20))
 		if err != nil {
 			return events.APIGatewayV2HTTPResponse{}, err
 		}

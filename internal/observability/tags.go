@@ -12,6 +12,7 @@ const (
 	TagDurationMs   = "duration_ms"
 	TagOutcome      = "outcome"
 	TagTimeRange    = "time_range"
+	TagProvider     = "provider"
 	TagErrorType    = "error_type"
 	TagErrorMessage = "error_message"
 )

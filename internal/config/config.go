@@ -17,6 +17,15 @@ func (l ListenBrainz) RequireUsername() (string, error) {
 	return l.Username, nil
 }
 
+type LastFm struct {
+	APIKey   string
+	Username string
+}
+
+func (l LastFm) Configured() bool {
+	return l.APIKey != "" && l.Username != ""
+}
+
 type Deployment struct {
 	Version    string
 	DeployedAt string
@@ -52,6 +61,7 @@ func (a AlarmNotifier) RequireDiscordWebhookURL() (string, error) {
 }
 
 type Config struct {
+	LastFm        LastFm
 	ListenBrainz  ListenBrainz
 	Deployment    Deployment
 	Observability Observability
@@ -65,6 +75,10 @@ func FromEnvironment(getenv func(string) string) Config {
 	gitSha := stringOr(getenv, "GIT_SHA", "unknown")
 
 	return Config{
+		LastFm: LastFm{
+			APIKey:   optional(getenv, "LASTFM_API_KEY"),
+			Username: optional(getenv, "LASTFM_USERNAME"),
+		},
 		ListenBrainz: ListenBrainz{
 			Username: optional(getenv, "LISTENBRAINZ_USERNAME"),
 		},

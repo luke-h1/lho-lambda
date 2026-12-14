@@ -14,6 +14,19 @@ variable "listenbrainz_username" {
   description = "ListenBrainz username"
 }
 
+variable "lastfm_api_key" {
+  type        = string
+  description = "Last.fm API key. When set with lastfm_username, Last.fm is used in place of ListenBrainz"
+  default     = ""
+  sensitive   = true
+}
+
+variable "lastfm_username" {
+  type        = string
+  description = "Last.fm username"
+  default     = ""
+}
+
 variable "zone_id" {
   type        = string
   description = "The zone id for the route53 record"
