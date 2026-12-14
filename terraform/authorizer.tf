@@ -12,9 +12,9 @@ resource "aws_lambda_function" "api_authorizer" {
   filename         = "${path.module}/../authorizer.zip"
   function_name    = local.authorizer_function_name
   role             = aws_iam_role.lambda_exec.arn
-  handler          = "Lho.Lambda.Authorizer::Lho.Lambda.Authorizer.Functions.AuthorizerFunction::FunctionHandler"
+  handler          = "bootstrap"
   source_code_hash = data.archive_file.auth_archive.output_base64sha256
-  runtime          = "dotnet10"
+  runtime          = "provided.al2023"
   memory_size      = 512
   architectures    = ["arm64"]
   timeout          = 10
@@ -25,15 +25,14 @@ resource "aws_lambda_function" "api_authorizer" {
 
   environment {
     variables = {
-      API_KEY             = var.api_key
-      SERVICE_NAME        = "now-playing"
-      ENVIRONMENT         = var.env
-      VERSION             = var.app_version
-      DOTNET_ROLL_FORWARD = "Major"
-      GIT_SHA             = var.git_sha
-      SENTRY_DSN          = var.sentry_dsn
-      SENTRY_ENVIRONMENT  = var.env
-      SENTRY_RELEASE      = var.app_version
+      API_KEY            = var.api_key
+      SERVICE_NAME       = "now-playing"
+      ENVIRONMENT        = var.env
+      VERSION            = var.app_version
+      GIT_SHA            = var.git_sha
+      SENTRY_DSN         = var.sentry_dsn
+      SENTRY_ENVIRONMENT = var.env
+      SENTRY_RELEASE     = var.app_version
     }
   }
 

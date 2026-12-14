@@ -40,14 +40,6 @@ jobs:
       - name: Ensure rebased with main
         run: ./scripts/ensure-rebased.sh
 
-      - name: Setup .NET
-        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
-        with:
-          dotnet-version: "10.0.x"
-
-      - name: Restore dependencies
-        run: dotnet restore Lho.Lambda.slnx
-
       - name: Get pre-release version
         id: version
         run: |
@@ -57,7 +49,7 @@ jobs:
           fi
           SHORT_SHA="${GITHUB_SHA:0:7}"
           PRERELEASE_VERSION="staging-pr.${PR_NUMBER}.${SHORT_SHA}"
-          echo "version=${PRERELEASE_VERSION}" >> $GITHUB_OUTPUT
+          echo "version=${PRERELEASE_VERSION}" >> "$GITHUB_OUTPUT"
           echo "Pre-release version: ${PRERELEASE_VERSION}"
 
       - name: Deploy

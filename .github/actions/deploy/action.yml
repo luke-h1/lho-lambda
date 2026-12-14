@@ -24,10 +24,10 @@ runs:
       with:
         terraform_version: "1.14.5"
 
-    - name: Setup .NET
-      uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
+    - name: Setup Go
+      uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
       with:
-        dotnet-version: "10.0.x"
+        go-version-file: go.mod
 
     - name: Configure AWS Credentials
       uses: aws-actions/configure-aws-credentials@50ac8dd1e1b10d09dac7b8727528b91bed831ac0 # v3.0.2
@@ -44,8 +44,7 @@ runs:
         export-env: true
       env:
         OP_SERVICE_ACCOUNT_TOKEN: ${{ inputs.op-service-account-token }}
-        LASTFM_API_KEY: op://ci-cd/lho-lambda/LASTFM_API_KEY
-        LASTFM_USERNAME: op://ci-cd/lho-lambda/LASTFM_USERNAME
+        LISTENBRAINZ_USERNAME: op://ci-cd/lho-lambda/LISTENBRAINZ_USERNAME
         SENTRY_DSN: op://ci-cd/lho-lambda/SENTRY_DSN
         DISCORD_WEBHOOK_URL: op://ci-cd/lho-lambda/DISCORD_WEBHOOK_URL
         OP_ENV_FILE: ".env"
@@ -53,8 +52,7 @@ runs:
     - name: Set Terraform variables
       shell: bash
       run: |
-        echo "TF_VAR_lastfm_api_key=$LASTFM_API_KEY" >> $GITHUB_ENV
-        echo "TF_VAR_lastfm_username=$LASTFM_USERNAME" >> $GITHUB_ENV
+        echo "TF_VAR_listenbrainz_username=$LISTENBRAINZ_USERNAME" >> $GITHUB_ENV
         echo "TF_VAR_sentry_dsn=$SENTRY_DSN" >> $GITHUB_ENV
         echo "TF_VAR_discord_webhook_url=$DISCORD_WEBHOOK_URL" >> $GITHUB_ENV
 
@@ -83,25 +81,7 @@ runs:
 
     - name: Build functions for Lambda
       shell: bash
-      run: |
-        dotnet publish src/Lho.Lambda/Lho.Lambda.csproj \
-          --configuration Release \
-          --runtime linux-arm64 \
-          --self-contained false \
-          -p:PublishReadyToRun=true \
-          --output .build/release/lambda-package
-        dotnet publish src/Lho.Lambda.Authorizer/Lho.Lambda.Authorizer.csproj \
-          --configuration Release \
-          --runtime linux-arm64 \
-          --self-contained false \
-          -p:PublishReadyToRun=true \
-          --output .build/release/authorizer-package
-        dotnet publish src/Lho.Lambda.AlarmNotifier/Lho.Lambda.AlarmNotifier.csproj \
-          --configuration Release \
-          --runtime linux-arm64 \
-          --self-contained false \
-          -p:PublishReadyToRun=true \
-          --output .build/release/alarm-notifier-package
+      run: ./scripts/build.sh
 
     - name: Get version
       id: version

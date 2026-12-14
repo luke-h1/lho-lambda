@@ -115,8 +115,8 @@ resource "aws_cloudwatch_log_group" "alarm_notifier_logs" {
 resource "aws_lambda_function" "alarm_notifier" {
   count            = local.notifications_enabled ? 1 : 0
   function_name    = local.alarm_notifier_name
-  runtime          = "dotnet10"
-  handler          = "Lho.Lambda.AlarmNotifier::Lho.Lambda.AlarmNotifier.Functions.AlarmNotifierFunction::FunctionHandler"
+  runtime          = "provided.al2023"
+  handler          = "bootstrap"
   role             = aws_iam_role.alarm_notifier_exec[0].arn
   filename         = data.archive_file.alarm_notifier_archive.output_path
   source_code_hash = data.archive_file.alarm_notifier_archive.output_base64sha256
@@ -131,7 +131,6 @@ resource "aws_lambda_function" "alarm_notifier" {
       SERVICE_NAME        = "now-playing"
       ENVIRONMENT         = var.env
       VERSION             = var.app_version
-      DOTNET_ROLL_FORWARD = "Major"
       GIT_SHA             = var.git_sha
     }
   }

@@ -20,7 +20,6 @@ resource "aws_iam_role" "lambda_exec" {
   })
 }
 
-
 resource "aws_iam_role_policy_attachment" "lambda_policy" {
   role       = aws_iam_role.lambda_exec.name
   policy_arn = "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
@@ -33,8 +32,8 @@ resource "aws_iam_role_policy_attachment" "aws_xray_write_only_access" {
 
 resource "aws_lambda_function" "lambda" {
   function_name    = "${var.project_name}-lambda-${var.env}"
-  runtime          = "dotnet10"
-  handler          = "Lho.Lambda::Lho.Lambda.Functions.ApiFunction::FunctionHandler"
+  runtime          = "provided.al2023"
+  handler          = "bootstrap"
   role             = aws_iam_role.lambda_exec.arn
   filename         = "${path.module}/../lambda.zip"
   source_code_hash = data.archive_file.lambda_archive.output_base64sha256
@@ -44,22 +43,20 @@ resource "aws_lambda_function" "lambda" {
   }
 
   description   = "Now playing Lambda ${var.env}"
-  memory_size   = 512
+  memory_size   = 256
   architectures = ["arm64"]
   environment {
     variables = {
-      LASTFM_API_KEY      = var.lastfm_api_key
-      LASTFM_USERNAME     = var.lastfm_username
-      SERVICE_NAME        = "now-playing"
-      ENVIRONMENT         = var.env
-      VERSION             = var.app_version
-      DOTNET_ROLL_FORWARD = "Major"
-      DEPLOYED_AT         = timestamp()
-      DEPLOYED_BY         = var.deployed_by
-      GIT_SHA             = var.git_sha
-      SENTRY_DSN          = var.sentry_dsn
-      SENTRY_ENVIRONMENT  = var.env
-      SENTRY_RELEASE      = var.app_version
+      LISTENBRAINZ_USERNAME = var.listenbrainz_username
+      SERVICE_NAME          = "now-playing"
+      ENVIRONMENT           = var.env
+      VERSION               = var.app_version
+      DEPLOYED_AT           = timestamp()
+      DEPLOYED_BY           = var.deployed_by
+      GIT_SHA               = var.git_sha
+      SENTRY_DSN            = var.sentry_dsn
+      SENTRY_ENVIRONMENT    = var.env
+      SENTRY_RELEASE        = var.app_version
     }
   }
   tags = merge(var.tags, {

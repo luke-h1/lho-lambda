@@ -25,9 +25,9 @@ authorizer.zip
 .vscode
 node_modules
 
-### .NET ###
-**/bin/
-**/obj/
+### Build ###
+.build/
+alarm-notifier.zip
 
 
 .idea

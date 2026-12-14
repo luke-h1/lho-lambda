@@ -6,33 +6,35 @@
 
 The public music status exposed by this Lambda. The live route shape is `/api/now-playing`.
 
-### Last.fm Now-Playing Source
+### ListenBrainz Now-Playing Source
 
-Last.fm is the source of truth for Now Playing. Spotify may still be used when explicitly requested, but callers should not need to treat Last.fm and Spotify as equal sources of truth.
+ListenBrainz is the source of truth for Now Playing, Recently Played and Top Tracks. The ListenBrainz account links to Spotify in ListenBrainz settings. ListenBrainz then reads Spotify and records each play. It also submits the current Spotify track as "playing now". The Lambda does not call the Spotify Web API.
 
-### Spotify Now-Playing Path
+Last.fm was the source before. Last.fm now requires a Pro subscription for API access, so the Lambda does not use it.
 
-`/api/now-playing?provider=spotify` may remain as an explicit path for checking Spotify behaviour. It is not the main Now Playing source and should not shape the main Now Playing interface.
+### ListenBrainz Account Requirements
 
-`/api/now-playing?provider=lastfm` is a compatibility alias for the main Now Playing path. It should behave the same as omitting the provider query parameter.
+The Lambda reads the account named by `LISTENBRAINZ_USERNAME`. Read endpoints need no token. If the user does not exist, ListenBrainz answers HTTP 404, and the client error names the account and `LISTENBRAINZ_USERNAME`. Other errors keep the HTTP status and the raw ListenBrainz message.
 
-### Last.fm Account Requirements
+### Album Art and Song Links
 
-The Lambda reads the account named by `LASTFM_USERNAME` with a public API key and no user session. The account must not hide its recent listening. If the account has "Hide recent listening information" enabled, Last.fm answers `user.getrecenttracks` with HTTP 403 and error code 17. Now Playing and Recently Played both depend on that call, so both fail. Top tracks and profile data stay readable.
-
-The Last.fm client maps error codes 6 (unknown user), 10 (invalid API key) and 17 (hidden listening) to messages that name the account and the setting to change. Other codes keep the raw Last.fm message.
+A listen that ListenBrainz has mapped to MusicBrainz gets its album art from the Cover Art Archive and its link from MusicBrainz. A "playing now" listen is not mapped. For that listen, the Lambda uses the Spotify track URL that ListenBrainz stores as the song link, and gets the album art from the public Spotify oEmbed endpoint. If the oEmbed request fails, the album art is empty and the track is still returned.
 
 ### Empty Now-Playing View Model
 
-When the Last.fm lookup fails, `/api/now-playing` should still return an empty Now Playing view model with `status: 500` in the response body. This preserves the client-facing shape while making the failure visible to callers that inspect the model.
+When the ListenBrainz lookup fails, `/api/now-playing` should still return an empty Now Playing view model with `status: 500` in the response body. This preserves the client-facing shape while making the failure visible to callers that inspect the model.
 
 ### Now-Playing Cache Policy
 
-Both Last.fm Now Playing and the explicit Spotify path should be cached. Cache behaviour belongs inside the Now Playing module so callers do not need to know provider-specific cache keys or freshness rules.
+Now Playing is cached in memory for 5 seconds, including the empty "nothing playing" result. Failures are not cached. Cache behaviour belongs inside the Now Playing module so callers do not need to know provider-specific cache keys or freshness rules.
 
 ### Recently Played
 
-The list of tracks most recently scrobbled to Last.fm, exposed at `/api/recent-tracks`. It is sourced from the same Last.fm recent-tracks feed as Now Playing but returns the whole list rather than only the current track. Each item carries a `nowPlaying` flag (the currently playing track, when present, has no `playedAt`) and a `playedAt` unix timestamp for historical scrobbles. The route accepts an optional `limit` query parameter (1-50, default 10) and is CDN-cached with a short revalidation window.
+The list of recent listens from ListenBrainz, exposed at `/api/recent-tracks`. When a track is playing now, it is the first item, with `nowPlaying: true` and no `playedAt`. The other items are completed listens with a `playedAt` unix timestamp. The route accepts an optional `limit` query parameter (1-50, default 10) and is CDN-cached with a short revalidation window.
+
+### Top Tracks
+
+The most played recordings from ListenBrainz user statistics, exposed at `/api/top-tracks`. The `time_range` query parameter maps to a ListenBrainz stats range: `short_term` to `month`, `medium_term` (default) to `half_yearly`, `long_term` to `all_time`. ListenBrainz calculates statistics daily. Before the first calculation, the route returns an empty list.
 
 ### Runtime Configuration
 
