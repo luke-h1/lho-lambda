@@ -79,7 +79,7 @@ func (h *Handler) notify(ctx context.Context, event events.SNSEvent) error {
 		})
 
 		if err := h.discord.SendAlarm(ctx, alarm, h.observability.EnvironmentName); err != nil {
-			errs = append(errs, fmt.Errorf("notify alarm %s: %w", alarm.AlarmName, err))
+			errs = append(errs, fmt.Errorf("SNS message %s: notify alarm %s: %w", record.SNS.MessageID, alarm.AlarmName, err))
 		}
 	}
 	return errors.Join(errs...)

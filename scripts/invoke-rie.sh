@@ -1,6 +1,6 @@
 #!/bin/bash
 
-set -eu
+set -euo pipefail
 
 ROUTE_PATH="${1:-/api/now-playing}"
 METHOD="${2:-GET}"
