@@ -1,5 +1,9 @@
 # Changelog
 
+## live.b007fca - 2026-12-14
+
+This release has no user-facing changes.
+
 ## live.0dd84d3 - 2026-12-14
 
 ### New
