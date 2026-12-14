@@ -14,12 +14,12 @@ Last.fm supplies Now Playing, Recently Played and Top Tracks for the account nam
 
 ### Empty Responses on Failure
 
-When a Last.fm call fails, the music routes still answer HTTP 200 with empty data, and the failure goes to the logs and to Sentry:
+When a Last.fm call fails, the music routes still answer HTTP 200 with empty data and `Cache-Control: no-cache`. The failure goes to the logs, and to Sentry when `SENTRY_DSN` is set:
 
 - `/api/now-playing` returns the empty Now Playing view model with `status: 500` in the body.
 - `/api/recent-tracks` and `/api/top-tracks` return `{"tracks":[]}`.
 
-Last.fm error messages name the environment variable to check where one applies. A response that is not valid JSON gives an error with the HTTP status, the content type and the first 300 bytes of the body.
+Last.fm error messages name the environment variable to check where one applies. A 2xx response that is not valid JSON gives an error with the HTTP status, the content type and the first 300 bytes of the body. A non-2xx response that is not a Last.fm error gives an error with the HTTP status and the first 300 bytes of the body.
 
 ### Now-Playing Cache Policy
 

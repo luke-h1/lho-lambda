@@ -1,7 +1,9 @@
-staged=$(git diff --cached --name-only --diff-filter=ACMR -- '*.go')
-[ -z "$staged" ] && exit 0
+if ! git diff --quiet -- '*.go'; then
+  echo "pre-commit: stage or stash the unstaged Go changes first, so the checks run on what you commit"
+  exit 1
+fi
 
-unformatted=$(echo "$staged" | xargs gofmt -l)
+unformatted=$(git diff --cached --name-only -z --diff-filter=ACMR -- '*.go' | xargs -0 gofmt -l --)
 if [ -n "$unformatted" ]; then
   echo "gofmt: run 'gofmt -w' on these files:"
   echo "$unformatted"

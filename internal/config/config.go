@@ -36,13 +36,6 @@ type Authorizer struct {
 	APIKey string
 }
 
-func (a Authorizer) RequireAPIKey() (string, error) {
-	if a.APIKey == "" {
-		return "", errors.New("authorizer API key is not configured. Ensure API_KEY is set")
-	}
-	return a.APIKey, nil
-}
-
 func (a AlarmNotifier) RequireDiscordWebhookURL() (string, error) {
 	if a.DiscordWebhookURL == "" {
 		return "", errors.New("discord webhook URL is not configured. Ensure DISCORD_WEBHOOK_URL is set")

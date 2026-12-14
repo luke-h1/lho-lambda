@@ -25,7 +25,7 @@ bun run ci
 Run the API on `http://localhost:7000/invoke`:
 
 ```bash
-LASTFM_API_KEY=<key> LASTFM_USERNAME=<user> ./scripts/run-local.sh
+LASTFM_API_KEY=your-lastfm-api-key LASTFM_USERNAME=your-lastfm-username ./scripts/run-local.sh
 ```
 
 The Last.fm API key must belong to an account with an active Pro subscription. Without Pro, the music routes return empty data.
@@ -45,7 +45,7 @@ Build the three Lambda binaries for `linux/arm64` into `.build/release`:
 Run a built binary in the Lambda `provided.al2023` image with the [Runtime Interface Emulator](https://github.com/aws/aws-lambda-runtime-interface-emulator). This needs Docker. The script builds first, then serves `lambda-package` on port 9000:
 
 ```bash
-LASTFM_API_KEY=<key> LASTFM_USERNAME=<user> bun run rie
+LASTFM_API_KEY=your-lastfm-api-key LASTFM_USERNAME=your-lastfm-username bun run rie
 ```
 
 Then send an API Gateway HTTP API (v2) event:
@@ -78,13 +78,13 @@ Every merge to `main` deploys live. The release workflow then writes the waiting
 bun run release:notes pending
 ```
 
-Bun is only necessary for the changesets. The Go build does not use it.
+The Go build does not use Bun. Bun runs the changesets, the CI script (`bun run ci`), the RIE commands and the commit hooks.
 
 ## Commit Hooks
 
 `bun install` sets up the [husky](https://typicode.github.io/husky/) hooks:
 
-- `pre-commit` runs `gofmt` on the staged Go files and `go vet ./...`
+- `pre-commit` stops when Go files have unstaged changes, then runs `gofmt` on the staged Go files and `go vet ./...`
 - `commit-msg` runs [commitlint](https://commitlint.js.org/) with the conventional commit rules
 
 Denote a breaking change by adding `!` after the type or scope, for example `feat!: drop legacy payload shape` or `feat(api)!: drop legacy payload shape`.

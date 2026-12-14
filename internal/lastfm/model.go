@@ -59,7 +59,12 @@ func LargestImageURL(images []Image) string {
 type oneOrMany[T any] []T
 
 func (o *oneOrMany[T]) UnmarshalJSON(data []byte) error {
-	if bytes.HasPrefix(bytes.TrimSpace(data), []byte("[")) {
+	data = bytes.TrimSpace(data)
+	if bytes.Equal(data, []byte(`""`)) {
+		*o = nil
+		return nil
+	}
+	if bytes.HasPrefix(data, []byte("[")) {
 		return json.Unmarshal(data, (*[]T)(o))
 	}
 	var single T

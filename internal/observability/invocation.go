@@ -70,7 +70,10 @@ func (i *Invocation) RecordFailure(err error) {
 
 func (i *Invocation) Complete(statusCode int, outcome string) {
 	duration := float64(time.Since(i.started).Microseconds()) / 1000
-	if outcome == "" {
+	switch {
+	case i.failed:
+		outcome = "error"
+	case outcome == "":
 		outcome = outcomeFor(statusCode)
 	}
 
@@ -95,6 +98,10 @@ func (i *Invocation) Complete(statusCode int, outcome string) {
 		}
 	}
 	recordInvocation(i.ctx, duration, i.options, metricTags)
+
+	if i.failed {
+		flush(i.ctx, i.options)
+	}
 }
 
 func (i *Invocation) event() string {

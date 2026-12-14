@@ -24,6 +24,7 @@ exec docker run --rm \
   -e LASTFM_API_KEY \
   -e LASTFM_USERNAME \
   -e API_KEY \
+  -e DISCORD_WEBHOOK_URL \
   -e SENTRY_DSN \
   -e ENVIRONMENT=local \
   public.ecr.aws/lambda/provided:al2023 \

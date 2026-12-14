@@ -44,25 +44,44 @@ func NewHandler(cfg config.Config) (*Handler, error) {
 }
 
 func (h *Handler) Handle(ctx context.Context, event events.SNSEvent) error {
-	var errs []error
-	for _, record := range event.Records {
-		fields := map[string]any{"sns_message_id": record.SNS.MessageID}
-		alarm, err := parseAlarmMessage(record.SNS.Message)
-		if err != nil {
-			observability.LogError(ctx, "alarm.parse_failed", err, h.observability, fields)
-			errs = append(errs, err)
-			continue
-		}
-		fields["alarm_name"] = alarm.AlarmName
-		fields["alarm_state"] = alarm.NewStateValue
-		observability.LogInfo(ctx, "alarm.received", h.observability, fields)
+	ctx, invocation := observability.Begin(ctx, observability.Descriptor{
+		Operation: "alarm-notifier",
+		Route:     "sns",
+		Method:    "SNS",
+	}, h.observability)
 
-		if err := h.discord.SendAlarm(ctx, alarm, h.observability.EnvironmentName); err != nil {
-			observability.LogError(ctx, "alarm.notify_failed", err, h.observability, fields)
-			errs = append(errs, err)
-		}
+	err := h.notify(ctx, event)
+	if err != nil {
+		invocation.RecordFailure(err)
+		invocation.Complete(http.StatusInternalServerError, "")
+		return err
+	}
+	invocation.Complete(http.StatusOK, "")
+	return nil
+}
+
+func (h *Handler) notify(ctx context.Context, event events.SNSEvent) error {
+	if len(event.Records) == 0 {
+		return errors.New("SNS event has no records")
 	}
 
+	var errs []error
+	for _, record := range event.Records {
+		alarm, err := parseAlarmMessage(record.SNS.Message)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("SNS message %s: %w", record.SNS.MessageID, err))
+			continue
+		}
+		observability.LogInfo(ctx, "alarm.received", h.observability, map[string]any{
+			"sns_message_id": record.SNS.MessageID,
+			"alarm_name":     alarm.AlarmName,
+			"alarm_state":    alarm.NewStateValue,
+		})
+
+		if err := h.discord.SendAlarm(ctx, alarm, h.observability.EnvironmentName); err != nil {
+			errs = append(errs, fmt.Errorf("notify alarm %s: %w", alarm.AlarmName, err))
+		}
+	}
 	return errors.Join(errs...)
 }
 

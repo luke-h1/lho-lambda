@@ -101,7 +101,7 @@ func (c *Client) describeError(apiError errorResponse) error {
 
 func (c *Client) redactAPIKey(err error) error {
 	var urlErr *url.Error
-	if errors.As(err, &urlErr) {
+	if c.apiKey != "" && errors.As(err, &urlErr) {
 		urlErr.URL = strings.ReplaceAll(urlErr.URL, c.apiKey, "REDACTED")
 	}
 	return err

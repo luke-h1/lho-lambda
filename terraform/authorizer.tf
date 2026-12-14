@@ -60,7 +60,7 @@ resource "aws_apigatewayv2_authorizer" "api_key" {
   identity_sources                  = ["$request.header.x-api-key"]
   name                              = "api-authorizer"
   authorizer_payload_format_version = "2.0"
-  authorizer_result_ttl_in_seconds  = 10
+  authorizer_result_ttl_in_seconds  = 0
   enable_simple_responses           = true
 }
 

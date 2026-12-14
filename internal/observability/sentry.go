@@ -11,8 +11,8 @@ import (
 )
 
 const (
-	errorFlushTimeout = 2 * time.Second
-	tracesSampleRate  = 0.5
+	flushTimeout     = 2 * time.Second
+	tracesSampleRate = 0.5
 )
 
 var (
@@ -54,7 +54,15 @@ func captureException(ctx context.Context, err error, options config.Observabili
 		applyTags(scope.SetTag, options, tags)
 		hub.CaptureException(err)
 	})
-	hub.Flush(errorFlushTimeout)
+}
+
+func flush(ctx context.Context, options config.Observability) {
+	if !ensureSentry(options) {
+		return
+	}
+	ctx, cancel := context.WithTimeout(ctx, flushTimeout)
+	defer cancel()
+	hubFrom(ctx).FlushWithContext(ctx)
 }
 
 func startTransaction(ctx context.Context, options config.Observability, name string, tags map[string]string) (context.Context, *sentry.Span) {
@@ -70,6 +78,7 @@ func startTransaction(ctx context.Context, options config.Observability, name st
 
 	transaction := sentry.StartTransaction(ctx, name, sentry.WithOpName("http.server"))
 	applyTags(transaction.SetTag, options, tags)
+	hub.Scope().SetSpan(transaction)
 	return transaction.Context(), transaction
 }
 

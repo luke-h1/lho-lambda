@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"strings"
+	"unicode/utf16"
 )
 
 const (
@@ -107,9 +108,15 @@ func withWait(webhookURL string) string {
 }
 
 func truncate(value string, limit int) string {
-	runes := []rune(value)
-	if len(runes) <= limit {
+	if len(utf16.Encode([]rune(value))) <= limit {
 		return value
 	}
-	return string(runes[:limit-1]) + "…"
+	units := 0
+	for index, r := range value {
+		units += utf16.RuneLen(r)
+		if units > limit-1 {
+			return value[:index] + "…"
+		}
+	}
+	return value
 }

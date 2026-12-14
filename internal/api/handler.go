@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"fmt"
 	"net"
 	"net/http"
 	"net/url"
@@ -43,7 +44,7 @@ func newHTTPClient() *http.Client {
 	return &http.Client{Transport: transport, Timeout: 10 * time.Second}
 }
 
-func (h *Handler) Handle(ctx context.Context, request events.APIGatewayV2HTTPRequest) (events.APIGatewayV2HTTPResponse, error) {
+func (h *Handler) Handle(ctx context.Context, request events.APIGatewayV2HTTPRequest) (response events.APIGatewayV2HTTPResponse, err error) {
 	ctx, cancel := reserveResponseTime(ctx)
 	defer cancel()
 
@@ -57,9 +58,15 @@ func (h *Handler) Handle(ctx context.Context, request events.APIGatewayV2HTTPReq
 		Consumer:  config.ConsumerFromHeaders(request.Headers),
 	}, h.observability)
 
-	response := h.route(ctx, invocation, method, path, request.RawQueryString)
-	invocation.Complete(response.StatusCode, "")
-	return response, nil
+	defer func() {
+		if recovered := recover(); recovered != nil {
+			invocation.RecordFailure(fmt.Errorf("panic: %v", recovered))
+			response = errorResponse(http.StatusInternalServerError, "Internal Server Error")
+		}
+		invocation.Complete(response.StatusCode, "")
+	}()
+
+	return h.route(ctx, invocation, method, path, request.RawQueryString), nil
 }
 
 func reserveResponseTime(ctx context.Context) (context.Context, context.CancelFunc) {
@@ -106,7 +113,7 @@ func (h *Handler) nowPlaying(ctx context.Context, invocation *observability.Invo
 	nowPlaying, err := h.service.NowPlaying(ctx)
 	if err != nil {
 		invocation.RecordFailure(err)
-		nowPlaying = NowPlayingResponse{Status: http.StatusInternalServerError}
+		return jsonResponse(NowPlayingResponse{Status: http.StatusInternalServerError}, 0)
 	}
 	return jsonResponse(nowPlaying, 3)
 }
@@ -115,7 +122,7 @@ func (h *Handler) recentTracks(ctx context.Context, invocation *observability.In
 	tracks, err := h.service.RecentTracks(ctx, parseLimit(query, 10))
 	if err != nil {
 		invocation.RecordFailure(err)
-		tracks = []RecentTrack{}
+		return jsonResponse(RecentTracksResponse{Tracks: []RecentTrack{}}, 0)
 	}
 	return jsonResponse(RecentTracksResponse{Tracks: tracks}, 30)
 }
@@ -126,7 +133,7 @@ func (h *Handler) topTracks(ctx context.Context, invocation *observability.Invoc
 	tracks, err := h.service.TopTracks(ctx, timeRange, parseLimit(query, 20))
 	if err != nil {
 		invocation.RecordFailure(err)
-		tracks = []TopTrack{}
+		return jsonResponse(TopTracksResponse{Tracks: []TopTrack{}}, 0)
 	}
 	return jsonResponse(TopTracksResponse{Tracks: tracks}, 300)
 }
