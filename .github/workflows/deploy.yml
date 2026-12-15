@@ -12,8 +12,8 @@ on:
           - live
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.event.inputs.env == 'live' && 'live-deploy' || format('{0}-{1}', github.workflow, github.ref) }}
+  cancel-in-progress: ${{ github.event.inputs.env != 'live' }}
 
 permissions:
   contents: write

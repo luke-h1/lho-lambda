@@ -30,7 +30,9 @@ changesets), the release is a patch. The release job then moves the notes into
 `CHANGELOG.md` under that version, sets `package.json` to it, deletes the files
 and tags the commit `v<version>`. The bump type also picks the heading. The
 release job commits the new version before it deploys, so a failed deploy skips
-a version and never reuses one.
+a version and never reuses one. Live releases and manual live deploys share one
+concurrency group, so they run one at a time, and each one pulls `main` before
+it picks its version.
 
 A note with text and no bump, or a bump and no text, fails the check and the release.
 
