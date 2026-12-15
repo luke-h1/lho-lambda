@@ -13,6 +13,7 @@ function repo(changesets: Record<string, string>): string {
     JSON.stringify({ baseBranch: 'main' }),
   );
   writeFileSync(join(dir, 'CHANGELOG.md'), '# Changelog\n');
+  writeFileSync(join(dir, 'package.json'), '{"name": "lho-lambda", "version": "1.0.0"}\n');
   for (const [name, body] of Object.entries(changesets)) {
     writeFileSync(join(dir, '.changeset', `${name}.md`), body);
   }
@@ -73,13 +74,13 @@ describe('release', () => {
       dir,
       'release',
       '--version',
-      'live.abc1234',
+      '1.2.3',
       '--date',
       '2026-11-17',
     );
     const changelog = readFileSync(join(dir, 'CHANGELOG.md'), 'utf8');
     expect(changelog).toBe(
-      '# Changelog\n\n## live.abc1234 - 2026-11-17\n\n### New\n\n- Adds a recent-tracks endpoint.\n',
+      '# Changelog\n\n## 1.2.3 - 2026-11-17\n\n### New\n\n- Adds a recent-tracks endpoint.\n',
     );
     expect(printed.trim()).toBe('### New\n\n- Adds a recent-tracks endpoint.');
     expect(readdirSync(join(dir, '.changeset')).sort()).toEqual([
@@ -89,21 +90,21 @@ describe('release', () => {
 
   test('records a release with only empty changesets', () => {
     const dir = repo({ empty: '---\n---\n' });
-    run(dir, 'release', '--version', 'live.abc1234', '--date', '2026-11-17');
+    run(dir, 'release', '--version', '1.2.3', '--date', '2026-11-17');
     expect(readFileSync(join(dir, 'CHANGELOG.md'), 'utf8')).toBe(
-      '# Changelog\n\n## live.abc1234 - 2026-11-17\n\nThis release has no user-facing changes.\n',
+      '# Changelog\n\n## 1.2.3 - 2026-11-17\n\nThis release has no user-facing changes.\n',
     );
     expect(existsSync(join(dir, '.changeset', 'empty.md'))).toBe(false);
   });
 
   test('puts the newest release first', () => {
     const dir = repo({ a: note('patch', 'First.') });
-    run(dir, 'release', '--version', 'live.aaaaaaa', '--date', '2026-11-16');
+    run(dir, 'release', '--version', '1.2.3', '--date', '2026-11-16');
     writeFileSync(join(dir, '.changeset', 'b.md'), note('patch', 'Second.'));
-    run(dir, 'release', '--version', 'live.bbbbbbb', '--date', '2026-11-17');
+    run(dir, 'release', '--version', '1.2.4', '--date', '2026-11-17');
     const changelog = readFileSync(join(dir, 'CHANGELOG.md'), 'utf8');
-    expect(changelog.indexOf('live.bbbbbbb')).toBeLessThan(
-      changelog.indexOf('live.aaaaaaa'),
+    expect(changelog.indexOf('1.2.4')).toBeLessThan(
+      changelog.indexOf('1.2.3'),
     );
   });
 });
@@ -111,16 +112,16 @@ describe('release', () => {
 describe('show', () => {
   test('prints the body of a recorded section', () => {
     const dir = repo({ a: note('patch', 'Caches the now-playing lookup.') });
-    run(dir, 'release', '--version', 'live.abc1234', '--date', '2026-11-17');
-    expect(run(dir, 'show', '--version', 'live.abc1234').trim()).toBe(
+    run(dir, 'release', '--version', '1.2.3', '--date', '2026-11-17');
+    expect(run(dir, 'show', '--version', '1.2.3').trim()).toBe(
       '### Fixed\n\n- Caches the now-playing lookup.',
     );
   });
 
   test('fails when the version has no section', () => {
     const dir = repo({});
-    expect(() => run(dir, 'show', '--version', 'live.abc1234')).toThrow(
-      'CHANGELOG.md has no section for live.abc1234',
+    expect(() => run(dir, 'show', '--version', '1.2.3')).toThrow(
+      'CHANGELOG.md has no section for 1.2.3',
     );
   });
 });
@@ -156,7 +157,7 @@ describe('malformed notes', () => {
     expect(() => run(dir, 'pending')).toThrow(
       '.changeset/loose.md has text but no package and bump; add them to the file or delete it and run bun run changeset',
     );
-    expect(() => run(dir, 'release', '--version', 'live.abc1234')).toThrow(
+    expect(() => run(dir, 'release', '--version', '1.2.3')).toThrow(
       'has text but no package and bump',
     );
     expect(readFileSync(join(dir, 'CHANGELOG.md'), 'utf8')).toBe('# Changelog\n');
