@@ -169,7 +169,7 @@ function releaseBump(changesets: Changeset[]): Bump {
 }
 
 function parseVersion(version: string, source: string): number[] {
-  const match = /^(\d+)\.(\d+)\.(\d+)$/.exec(version);
+  const match = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.exec(version);
   if (!match) {
     throw new Error(`${source} '${version}' is not MAJOR.MINOR.PATCH`);
   }

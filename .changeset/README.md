@@ -29,8 +29,10 @@ the next version from `package.json`: `major` gives `2.0.0` after `1.4.2`,
 changesets), the release is a patch. The release job then moves the notes into
 `CHANGELOG.md` under that version, sets `package.json` to it, deletes the files
 and tags the commit `v<version>`. The bump type also picks the heading. The
-release job commits the new version before it deploys, so a failed deploy skips
-a version and never reuses one. Live releases and manual live deploys share one
+release job commits the new version before it deploys. When a deploy fails, the
+version in `package.json` has a changelog section but no `v<version>` tag, so the
+next run (a rerun or the next merge) deploys that version again and adds any new
+notes to its section. Live deploys run only from `main`. Live releases and manual live deploys share one
 concurrency group, so they run one at a time, and each one pulls `main` before
 it picks its version.
 
