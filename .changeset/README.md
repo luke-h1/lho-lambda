@@ -28,7 +28,9 @@ the next version from `package.json`: `major` gives `2.0.0` after `1.4.2`,
 `minor` gives `1.5.0` and `patch` gives `1.4.3`. With no bump (only empty
 changesets), the release is a patch. The release job then moves the notes into
 `CHANGELOG.md` under that version, sets `package.json` to it, deletes the files
-and tags the commit `v<version>`. The bump type also picks the heading.
+and tags the commit `v<version>`. The bump type also picks the heading. The
+release job commits the new version before it deploys, so a failed deploy skips
+a version and never reuses one.
 
 A note with text and no bump, or a bump and no text, fails the check and the release.
 

@@ -168,12 +168,16 @@ function releaseBump(changesets: Changeset[]): Bump {
   return BUMP_ORDER.find(bump => bumps.has(bump)) ?? 'patch';
 }
 
-function bumpVersion(current: string, bump: Bump): string {
-  const match = /^(\d+)\.(\d+)\.(\d+)$/.exec(current);
+function parseVersion(version: string, source: string): number[] {
+  const match = /^(\d+)\.(\d+)\.(\d+)$/.exec(version);
   if (!match) {
-    throw new Error(`${PACKAGE_JSON} version '${current}' is not MAJOR.MINOR.PATCH`);
+    throw new Error(`${source} '${version}' is not MAJOR.MINOR.PATCH`);
   }
-  const [major, minor, patch] = match.slice(1).map(Number);
+  return match.slice(1).map(Number);
+}
+
+function bumpVersion(current: string, bump: Bump): string {
+  const [major, minor, patch] = parseVersion(current, `${PACKAGE_JSON} version`);
   switch (bump) {
     case 'major':
       return `${major + 1}.0.0`;
@@ -201,6 +205,7 @@ async function pending(args: string[]): Promise<void> {
 
 async function release(args: string[]): Promise<void> {
   const version = requiredFlag(args, '--version');
+  parseVersion(version, '--version');
   const date = flag(args, '--date') ?? today();
   const changelogPath = flag(args, '--changelog') ?? DEFAULT_CHANGELOG;
   const changesets = await readValidChangesets();
