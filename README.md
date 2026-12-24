@@ -1,12 +1,27 @@
 # lho-lambda
 
-Lambda for lhowsam.com. Serves listening data from Last.fm
+Lambda for lhowsam.com. Serves listening data from Last.fm or Spotify
 
 ## Tech Stack
 
 - [AWS Lambda](https://aws.amazon.com/lambda/)
 - [Terraform](https://www.terraform.io/)
 - [Go](https://go.dev/)
+
+## Music Provider
+
+The music routes (`/api/now-playing`, `/api/recent-tracks` and `/api/top-tracks`) accept an optional `provider` query parameter:
+
+| Value     | Source                                                        |
+| --------- | ------------------------------------------------------------- |
+| `lastfm`  | Last.fm. A missing or unknown value also gives this provider. |
+| `spotify` | Spotify                                                       |
+
+```
+GET /api/top-tracks?provider=spotify&time_range=short_term
+```
+
+The two providers return the same response shape.
 
 ## Development
 
@@ -28,12 +43,21 @@ Run the API on `http://localhost:7000/invoke`:
 LASTFM_API_KEY=your-lastfm-api-key LASTFM_USERNAME=your-lastfm-username ./scripts/run-local.sh
 ```
 
-The Last.fm API key must belong to an account with an active Pro subscription. Without Pro, the music routes return empty data.
+The Last.fm API key must belong to an account with an active Pro subscription. Without Pro, the Last.fm provider returns empty data.
+
+To use the Spotify provider, also set `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` and `SPOTIFY_REFRESH_TOKEN`. The refresh token must have these scopes:
+
+- `user-read-currently-playing`
+- `user-read-recently-played`
+- `user-top-read`
+
+A Spotify refresh token expires 180 days after authorization. Authorize the app again before that date and replace `SPOTIFY_REFRESH_TOKEN`. The owner of the Spotify app must have Spotify Premium.
 
 Then send a request:
 
 ```bash
 ./scripts/test-routes.sh /api/now-playing
+./scripts/test-routes.sh '/api/now-playing?provider=spotify'
 ```
 
 Build the three Lambda binaries for `linux/arm64` into `.build/release`:

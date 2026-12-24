@@ -17,6 +17,19 @@ func (l LastFm) Validate() error {
 	return nil
 }
 
+type Spotify struct {
+	ClientID     string
+	ClientSecret string
+	RefreshToken string
+}
+
+func (s Spotify) Validate() error {
+	if s.ClientID == "" || s.ClientSecret == "" || s.RefreshToken == "" {
+		return errors.New("Spotify credentials not configured. Ensure SPOTIFY_CLIENT_ID, SPOTIFY_CLIENT_SECRET and SPOTIFY_REFRESH_TOKEN are set")
+	}
+	return nil
+}
+
 type Deployment struct {
 	Version    string
 	DeployedAt string
@@ -45,6 +58,7 @@ func (a AlarmNotifier) RequireDiscordWebhookURL() (string, error) {
 
 type Config struct {
 	LastFm        LastFm
+	Spotify       Spotify
 	Deployment    Deployment
 	Observability Observability
 	Authorizer    Authorizer
@@ -60,6 +74,11 @@ func FromEnvironment(getenv func(string) string) Config {
 		LastFm: LastFm{
 			APIKey:   optional(getenv, "LASTFM_API_KEY"),
 			Username: optional(getenv, "LASTFM_USERNAME"),
+		},
+		Spotify: Spotify{
+			ClientID:     optional(getenv, "SPOTIFY_CLIENT_ID"),
+			ClientSecret: optional(getenv, "SPOTIFY_CLIENT_SECRET"),
+			RefreshToken: optional(getenv, "SPOTIFY_REFRESH_TOKEN"),
 		},
 		Deployment: Deployment{
 			Version:    version,

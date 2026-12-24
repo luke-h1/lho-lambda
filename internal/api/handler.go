@@ -14,6 +14,7 @@ import (
 	"github.com/luke-h1/lho-lambda/internal/config"
 	"github.com/luke-h1/lho-lambda/internal/lastfm"
 	"github.com/luke-h1/lho-lambda/internal/observability"
+	"github.com/luke-h1/lho-lambda/internal/spotify"
 )
 
 var knownStages = []string{"/test", "/staging", "/live", "/prod"}
@@ -23,18 +24,34 @@ const responseReserve = 500 * time.Millisecond
 type Handler struct {
 	deployment    config.Deployment
 	observability config.Observability
-	service       *service
+	services      map[provider]*service
 }
 
 func NewHandler(cfg config.Config) (*Handler, error) {
+	return newHandler(cfg, newHTTPClient())
+}
+
+func newHandler(cfg config.Config, httpClient *http.Client) (*Handler, error) {
 	if err := cfg.LastFm.Validate(); err != nil {
 		return nil, err
 	}
+
 	return &Handler{
 		deployment:    cfg.Deployment,
 		observability: cfg.Observability,
-		service:       &service{lastFm: lastfm.NewClient(newHTTPClient(), cfg.LastFm.APIKey, cfg.LastFm.Username)},
+		services: map[provider]*service{
+			lastFmProvider: {
+				source: lastFmSource{lastfm.NewClient(httpClient, cfg.LastFm.APIKey, cfg.LastFm.Username)},
+			},
+			spotifyProvider: {source: spotifySource{spotify.NewClient(httpClient, cfg.Spotify)}},
+		},
 	}, nil
+}
+
+func (h *Handler) selectService(invocation *observability.Invocation, query url.Values) *service {
+	selected := parseProvider(query.Get("provider"))
+	invocation.SetTag(observability.TagProvider, string(selected))
+	return h.services[selected]
 }
 
 func newHTTPClient() *http.Client {
@@ -109,8 +126,8 @@ func (h *Handler) version(context.Context, *observability.Invocation, url.Values
 	}, 0)
 }
 
-func (h *Handler) nowPlaying(ctx context.Context, invocation *observability.Invocation, _ url.Values) events.APIGatewayV2HTTPResponse {
-	nowPlaying, err := h.service.NowPlaying(ctx)
+func (h *Handler) nowPlaying(ctx context.Context, invocation *observability.Invocation, query url.Values) events.APIGatewayV2HTTPResponse {
+	nowPlaying, err := h.selectService(invocation, query).NowPlaying(ctx)
 	if err != nil {
 		invocation.RecordFailure(err)
 		return jsonResponse(NowPlayingResponse{Status: http.StatusInternalServerError}, 0)
@@ -119,7 +136,7 @@ func (h *Handler) nowPlaying(ctx context.Context, invocation *observability.Invo
 }
 
 func (h *Handler) recentTracks(ctx context.Context, invocation *observability.Invocation, query url.Values) events.APIGatewayV2HTTPResponse {
-	tracks, err := h.service.RecentTracks(ctx, parseLimit(query, 10))
+	tracks, err := h.selectService(invocation, query).RecentTracks(ctx, parseLimit(query, 10))
 	if err != nil {
 		invocation.RecordFailure(err)
 		return jsonResponse(RecentTracksResponse{Tracks: []RecentTrack{}}, 0)
@@ -130,7 +147,7 @@ func (h *Handler) recentTracks(ctx context.Context, invocation *observability.In
 func (h *Handler) topTracks(ctx context.Context, invocation *observability.Invocation, query url.Values) events.APIGatewayV2HTTPResponse {
 	timeRange := parseTimeRange(query.Get("time_range"))
 	invocation.SetTag(observability.TagTimeRange, string(timeRange))
-	tracks, err := h.service.TopTracks(ctx, timeRange, parseLimit(query, 20))
+	tracks, err := h.selectService(invocation, query).TopTracks(ctx, timeRange, parseLimit(query, 20))
 	if err != nil {
 		invocation.RecordFailure(err)
 		return jsonResponse(TopTracksResponse{Tracks: []TopTrack{}}, 0)

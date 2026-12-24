@@ -2,19 +2,19 @@ name: Deploy
 description: Deploy
 inputs:
   environment:
-    description: "The environment to deploy to"
+    description: 'The environment to deploy to'
     required: true
   aws-key-id:
-    description: "The AWS key to use"
+    description: 'The AWS key to use'
     required: true
   aws-secret-access-key:
-    description: "AWS secret access key to use"
+    description: 'AWS secret access key to use'
     required: true
   op-service-account-token:
-    description: "1Password service account token"
+    description: '1Password service account token'
     required: true
   version:
-    description: "Application version to expose at runtime"
+    description: 'Application version to expose at runtime'
     required: false
 runs:
   using: composite
@@ -22,7 +22,7 @@ runs:
     - name: Setup Terraform
       uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
       with:
-        terraform_version: "1.14.5"
+        terraform_version: '1.14.5'
 
     - name: Setup Go
       uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -46,9 +46,12 @@ runs:
         OP_SERVICE_ACCOUNT_TOKEN: ${{ inputs.op-service-account-token }}
         LASTFM_API_KEY: op://ci-cd/lho-lambda/LASTFM_API_KEY
         LASTFM_USERNAME: op://ci-cd/lho-lambda/LASTFM_USERNAME
+        SPOTIFY_CLIENT_ID: op://ci-cd/lho-lambda/SPOTIFY_CLIENT_ID
+        SPOTIFY_CLIENT_SECRET: op://ci-cd/lho-lambda/SPOTIFY_CLIENT_SECRET
+        SPOTIFY_REFRESH_TOKEN: op://ci-cd/lho-lambda/SPOTIFY_REFRESH_TOKEN
         SENTRY_DSN: op://ci-cd/lho-lambda/SENTRY_DSN
         DISCORD_WEBHOOK_URL: op://ci-cd/lho-lambda/DISCORD_WEBHOOK_URL
-        OP_ENV_FILE: ".env"
+        OP_ENV_FILE: '.env'
 
     - name: Set Terraform variables
       shell: bash
@@ -56,6 +59,9 @@ runs:
         echo "TF_VAR_lastfm_api_key=$LASTFM_API_KEY" >> $GITHUB_ENV
         echo "TF_VAR_lastfm_username=$LASTFM_USERNAME" >> $GITHUB_ENV
         echo "TF_VAR_sentry_dsn=$SENTRY_DSN" >> $GITHUB_ENV
+        echo "TF_VAR_spotify_client_id=$SPOTIFY_CLIENT_ID" >> $GITHUB_ENV
+        echo "TF_VAR_spotify_client_secret=$SPOTIFY_CLIENT_SECRET" >> $GITHUB_ENV
+        echo "TF_VAR_spotify_refresh_token=$SPOTIFY_REFRESH_TOKEN" >> $GITHUB_ENV
         echo "TF_VAR_discord_webhook_url=$DISCORD_WEBHOOK_URL" >> $GITHUB_ENV
 
     - name: Terraform init

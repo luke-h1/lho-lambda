@@ -2,11 +2,17 @@
 
 # Usage: ./scripts/test-routes.sh [path] [method]
 # Example: ./scripts/test-routes.sh /api/health GET
+# Example: ./scripts/test-routes.sh '/api/now-playing?provider=spotify'
 
-PATH_TO_TEST="${1:-/}"
+ROUTE_PATH="${1:-/}"
 METHOD="${2:-GET}"
+PATH_TO_TEST="${ROUTE_PATH%%\?*}"
+QUERY=""
+if [ "$PATH_TO_TEST" != "$ROUTE_PATH" ]; then
+  QUERY="${ROUTE_PATH#*\?}"
+fi
 
-echo "Testing $METHOD $PATH_TO_TEST"
+echo "Testing $METHOD $ROUTE_PATH"
 echo ""
 
 curl -X POST http://localhost:7000/invoke \
@@ -15,7 +21,7 @@ curl -X POST http://localhost:7000/invoke \
     \"version\": \"2.0\",
     \"routeKey\": \"$METHOD $PATH_TO_TEST\",
     \"rawPath\": \"$PATH_TO_TEST\",
-    \"rawQueryString\": \"\",
+    \"rawQueryString\": \"$QUERY\",
     \"headers\": {},
     \"isBase64Encoded\": false,
     \"requestContext\": {
@@ -40,4 +46,3 @@ curl -X POST http://localhost:7000/invoke \
 
 echo ""
 echo ""
-
