@@ -168,6 +168,10 @@ This release has no user-facing changes.
 
 - **gateway:** protect api with auth ([2fed80e](https://github.com/luke-h1/lho-lambda/commit/2fed80e8d4b679b1249b8494e15a6b2487cbebed))
 
+### New
+
+- `/api/now-playing`, `/api/recent-tracks`, and `/api/top-tracks` accept `provider=spotify` to read from Spotify, and any other value (or no `provider`) reads from Last.fm. The response shape is the same.
+
 ## 0.3.57 - 2025-04-16
 
 ### Other changes
