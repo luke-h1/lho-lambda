@@ -24,6 +24,9 @@ exec docker run --rm \
   -e LASTFM_API_KEY \
   -e LASTFM_USERNAME \
   -e API_KEY \
+  -e SPOTIFY_CLIENT_ID \
+  -e SPOTIFY_CLIENT_SECRET \
+  -e SPOTIFY_REFRESH_TOKEN \
   -e DISCORD_WEBHOOK_URL \
   -e SENTRY_DSN \
   -e ENVIRONMENT=local \

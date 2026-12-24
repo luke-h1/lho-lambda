@@ -6,14 +6,12 @@ import (
 	"net/http"
 	"sync"
 	"time"
-
-	"github.com/luke-h1/lho-lambda/internal/lastfm"
 )
 
 const nowPlayingCacheTTL = 5 * time.Second
 
 type service struct {
-	lastFm *lastfm.Client
+	source musicSource
 
 	mu                sync.Mutex
 	nowPlaying        *NowPlayingResponse
@@ -34,6 +32,7 @@ func (s *service) NowPlaying(ctx context.Context) (NowPlayingResponse, error) {
 	s.nowPlaying = &response
 	s.nowPlayingExpires = time.Now().Add(nowPlayingCacheTTL)
 	s.mu.Unlock()
+
 	return response, nil
 }
 
@@ -43,19 +42,19 @@ func (s *service) cachedNowPlaying() (NowPlayingResponse, bool) {
 	if s.nowPlaying == nil || !time.Now().Before(s.nowPlayingExpires) {
 		return NowPlayingResponse{}, false
 	}
+
 	return *s.nowPlaying, true
 }
 
 func (s *service) fetchNowPlaying(ctx context.Context) (NowPlayingResponse, error) {
-	tracks, err := s.lastFm.RecentTracks(ctx, 1)
+	track, err := s.source.NowPlaying(ctx)
 	if err != nil {
 		return NowPlayingResponse{}, fmt.Errorf("fetch now playing: %w", err)
 	}
-	if len(tracks) == 0 || !tracks[0].IsNowPlaying() {
+	if track == nil {
 		return NowPlayingResponse{Status: http.StatusOK}, nil
 	}
 
-	track := toRecentTrack(tracks[0])
 	return NowPlayingResponse{
 		IsPlaying:     true,
 		Status:        http.StatusOK,
@@ -68,30 +67,19 @@ func (s *service) fetchNowPlaying(ctx context.Context) (NowPlayingResponse, erro
 }
 
 func (s *service) RecentTracks(ctx context.Context, limit int) ([]RecentTrack, error) {
-	scrobbles, err := s.lastFm.RecentTracks(ctx, limit)
+	tracks, err := s.source.RecentTracks(ctx, limit)
 	if err != nil {
 		return nil, fmt.Errorf("fetch recent tracks: %w", err)
 	}
 
-	tracks := make([]RecentTrack, 0, limit)
-	for _, scrobble := range scrobbles {
-		if len(tracks) == limit {
-			break
-		}
-		tracks = append(tracks, toRecentTrack(scrobble))
-	}
 	return tracks, nil
 }
 
 func (s *service) TopTracks(ctx context.Context, timeRange timeRange, limit int) ([]TopTrack, error) {
-	topTracks, err := s.lastFm.TopTracks(ctx, lastFmPeriods[timeRange], limit)
+	topTracks, err := s.source.TopTracks(ctx, timeRange, limit)
 	if err != nil {
 		return nil, fmt.Errorf("fetch top tracks: %w", err)
 	}
 
-	tracks := make([]TopTrack, 0, len(topTracks))
-	for _, track := range topTracks {
-		tracks = append(tracks, toTopTrack(track))
-	}
-	return tracks, nil
+	return topTracks, nil
 }

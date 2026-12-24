@@ -18,7 +18,7 @@ type Descriptor struct {
 	Consumer  string
 }
 
-var metricTagKeys = []string{TagFunction, TagOperation, TagRoute, TagMethod, TagConsumer}
+var metricTagKeys = []string{TagFunction, TagOperation, TagRoute, TagMethod, TagConsumer, TagProvider}
 
 type Invocation struct {
 	ctx         context.Context

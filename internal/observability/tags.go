@@ -13,6 +13,7 @@ const (
 	TagRoute        = "route"
 	TagMethod       = "method"
 	TagConsumer     = "consumer"
+	TagProvider     = "provider"
 	TagReason       = "reason"
 	TagStatusCode   = "status_code"
 	TagDurationMs   = "duration_ms"
