@@ -67,18 +67,10 @@ func (c *Client) TopTracks(ctx context.Context, timeRange string, limit int) ([]
 }
 
 func (c *Client) get(ctx context.Context, path string, query url.Values, target any) error {
-	accessToken, err := c.validAccessToken(ctx)
-	if err != nil {
-		return err
+	status, body, err := c.getWithAccessToken(ctx, path, query)
+	if status == http.StatusUnauthorized {
+		status, body, err = c.getWithAccessToken(ctx, path, query)
 	}
-
-	request, err := http.NewRequestWithContext(ctx, http.MethodGet, apiURL+path+"?"+query.Encode(), nil)
-	if err != nil {
-		return fmt.Errorf("build Spotify request: %w", err)
-	}
-	request.Header.Set("Authorization", "Bearer "+accessToken)
-
-	status, body, err := c.do(request)
 	if err != nil {
 		return err
 	}
@@ -86,9 +78,6 @@ func (c *Client) get(ctx context.Context, path string, query url.Values, target 
 	case http.StatusOK:
 	case http.StatusNoContent:
 		return nil
-	case http.StatusUnauthorized:
-		c.discardAccessToken(accessToken)
-		return describeAPIError(status, body)
 	default:
 		return describeAPIError(status, body)
 	}
@@ -97,6 +86,25 @@ func (c *Client) get(ctx context.Context, path string, query url.Values, target 
 		return fmt.Errorf("decode Spotify response: %.300q: %w", body, err)
 	}
 	return nil
+}
+
+func (c *Client) getWithAccessToken(ctx context.Context, path string, query url.Values) (status int, body []byte, err error) {
+	accessToken, err := c.validAccessToken(ctx)
+	if err != nil {
+		return 0, nil, err
+	}
+
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, apiURL+path+"?"+query.Encode(), nil)
+	if err != nil {
+		return 0, nil, fmt.Errorf("build Spotify request: %w", err)
+	}
+	request.Header.Set("Authorization", "Bearer "+accessToken)
+
+	status, body, err = c.do(request)
+	if status == http.StatusUnauthorized {
+		c.discardAccessToken(accessToken)
+	}
+	return status, body, err
 }
 
 func (c *Client) validAccessToken(ctx context.Context) (string, error) {

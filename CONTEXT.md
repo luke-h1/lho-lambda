@@ -18,7 +18,7 @@ Last.fm supplies the data for the account named by `LASTFM_USERNAME`. The API La
 
 #### Spotify
 
-Spotify supplies the data for the account that authorized `SPOTIFY_REFRESH_TOKEN`. The client uses `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` and the refresh token to get an access token, and keeps that access token in memory until it expires.
+Spotify supplies the data for the account that authorized `SPOTIFY_REFRESH_TOKEN`. The client uses `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` and the refresh token to get an access token, and keeps that access token in memory until it expires. When Spotify rejects the access token with HTTP 401, the client gets a new one and sends the request again one time.
 
 The API Lambda starts without the Spotify settings. Then only the requests with `provider=spotify` fail.
 
@@ -43,7 +43,7 @@ The list of recently played tracks, at `/api/recent-tracks`. When a track is pla
 
 ### Top Tracks
 
-The most played tracks, at `/api/top-tracks`. The `time_range` query parameter goes to Spotify with no change. For Last.fm, it maps to a period: `short_term` to `1month`, `medium_term` (default) to `6month`, `long_term` to `overall`. Any other value gives `medium_term`.
+The most played tracks, at `/api/top-tracks`. The `time_range` query parameter accepts `short_term`, `medium_term` (default) and `long_term`. For the two providers, any other value gives `medium_term`. Spotify gets the value with no change. For Last.fm, the value maps to a period: `short_term` to `1month`, `medium_term` to `6month`, `long_term` to `overall`.
 
 ### Runtime Configuration
 

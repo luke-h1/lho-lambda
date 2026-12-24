@@ -25,18 +25,21 @@ variable "spotify_client_id" {
   type        = string
   description = "Spotify client ID"
   sensitive   = true
+  default     = ""
 }
 
 variable "spotify_client_secret" {
   type        = string
   description = "Spotify client secret"
   sensitive   = true
+  default     = ""
 }
 
 variable "spotify_refresh_token" {
   type        = string
   description = "Spotify refresh token. It expires 180 days after authorization"
   sensitive   = true
+  default     = ""
 }
 
 variable "zone_id" {
