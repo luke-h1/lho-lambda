@@ -31,6 +31,8 @@ When a Last.fm or Spotify call fails, the music routes still answer HTTP 200 wit
 - `/api/now-playing` returns the empty Now Playing view model with `status: 500` in the body.
 - `/api/recent-tracks` and `/api/top-tracks` return `{"tracks":[]}`.
 
+Last.fm error 33 (Pro required) goes to the logs only. The Sentry client ignores it (`IgnoreErrors` in `internal/observability/sentry.go`).
+
 The error messages name the environment variable to check where one applies. A 2xx response from Last.fm that is not valid JSON also gives an error. That error contains the HTTP status, the content type and the first 300 bytes of the body. A non-2xx response with no known cause gives an error with the HTTP status and the start of the body.
 
 ### Now-Playing Cache Policy

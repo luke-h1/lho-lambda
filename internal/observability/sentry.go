@@ -29,19 +29,23 @@ func ensureSentry(options config.Observability) bool {
 }
 
 func initSentry(options config.Observability) bool {
-	err := sentry.Init(sentry.ClientOptions{
+	if err := sentry.Init(sentryClientOptions(options)); err != nil {
+		LogError(context.Background(), "sentry.init_failed", err, options, nil)
+		return false
+	}
+	return true
+}
+
+func sentryClientOptions(options config.Observability) sentry.ClientOptions {
+	return sentry.ClientOptions{
 		Dsn:              options.SentryDsn,
 		Environment:      options.EnvironmentName,
 		Release:          options.Version,
 		AttachStacktrace: true,
 		EnableTracing:    true,
 		TracesSampleRate: tracesSampleRate,
-	})
-	if err != nil {
-		LogError(context.Background(), "sentry.init_failed", err, options, nil)
-		return false
+		IgnoreErrors:     []string{"Last.fm requires an active Pro subscription"},
 	}
-	return true
 }
 
 func captureException(ctx context.Context, err error, options config.Observability, tags map[string]string) {
