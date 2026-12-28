@@ -42,6 +42,11 @@ variable "spotify_refresh_token" {
   default     = ""
 }
 
+variable "zone_ids" {
+  type        = map(string)
+  description = "Cloudflare zone id for each domain"
+}
+
 variable "root_domain" {
   type        = string
   description = "The root domain for the route53 record"
@@ -51,21 +56,6 @@ variable "root_domain" {
 variable "sub_domain" {
   type        = string
   description = "The sub domain for the route53 record"
-}
-
-variable "private_key" {
-  type        = string
-  description = "The private key for the certificate"
-}
-
-variable "certificate_body" {
-  type        = string
-  description = "The certificate body for the certificate"
-}
-
-variable "certificate_chain" {
-  type        = string
-  description = "The certificate chain for the certificate"
 }
 
 variable "deployed_by" {
