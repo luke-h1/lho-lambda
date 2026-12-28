@@ -8,7 +8,7 @@ data "archive_file" "alarm_notifier_archive" {
 }
 
 locals {
-  notifications_enabled = nonsensitive(var.discord_webhook_url != "")
+  notifications_enabled = var.env == "live" && nonsensitive(var.discord_webhook_url != "")
   alarm_notifier_name   = "${var.project_name}-alarm-notifier-${var.env}"
   alarm_tags = merge(var.tags, {
     Environment = var.env
@@ -28,7 +28,7 @@ locals {
 
 check "alarm_destinations_configured" {
   assert {
-    condition     = local.notifications_enabled
+    condition     = var.env != "live" || local.notifications_enabled
     error_message = "Alarm notifications require discord_webhook_url."
   }
 }
