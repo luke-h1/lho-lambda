@@ -42,11 +42,6 @@ variable "spotify_refresh_token" {
   default     = ""
 }
 
-variable "zone_id" {
-  type        = string
-  description = "The zone id for the route53 record"
-}
-
 variable "root_domain" {
   type        = string
   description = "The root domain for the route53 record"

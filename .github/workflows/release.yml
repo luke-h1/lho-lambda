@@ -14,7 +14,6 @@ concurrency:
 env:
   TF_VAR_env: live
   TF_VAR_env_vars: ${{ secrets.LIVE_ENV_VARS }}
-  TF_VAR_zone_id: ${{ secrets.LIVE_ZONE_ID }}
   TF_VAR_root_domain: lhowsam.com
   TF_VAR_sub_domain: nowplaying.lhowsam.com
   TF_VAR_private_key: ${{ secrets.LIVE_PRIVATE_KEY }}
