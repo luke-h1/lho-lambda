@@ -20,10 +20,17 @@ resource "cloudflare_dns_record" "cert_validation" {
 
   zone_id = var.zone_ids[var.root_domain]
   name    = trimsuffix(each.value.resource_record_name, ".")
-  type    = each.value.resource_record_type
+  type    = "CNAME"
   content = trimsuffix(each.value.resource_record_value, ".")
-  ttl     = 60
+  ttl     = 1
   proxied = false
+  comment = "${var.project_name} certificate validation for ${var.env}"
+}
+
+import {
+  for_each = var.env == "live" ? { (local.domain_name) = "7a447abfead061bfd07701a765160224" } : {}
+  to       = cloudflare_dns_record.cert_validation[each.key]
+  id       = "${var.zone_ids[var.root_domain]}/${each.value}"
 }
 
 resource "aws_acm_certificate_validation" "cert" {
