@@ -30,7 +30,7 @@ jobs:
   deploy:
     name: Deploy ${{ github.event.inputs.env }}
     runs-on: macos-latest
-    timeout-minutes: 10
+    timeout-minutes: 45
     steps:
       - name: Require main for live
         if: ${{ github.event.inputs.env == 'live' && github.ref != 'refs/heads/main' }}
