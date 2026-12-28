@@ -51,6 +51,8 @@ runs:
         SPOTIFY_REFRESH_TOKEN: op://ci-cd/lho-lambda/SPOTIFY_REFRESH_TOKEN
         SENTRY_DSN: op://ci-cd/lho-lambda/SENTRY_DSN
         DISCORD_WEBHOOK_URL: op://ci-cd/lho-lambda/DISCORD_WEBHOOK_URL
+        CLOUDFLARE_API_TOKEN: op://ci-cd/lho-lambda/CLOUDFLARE_API_TOKEN
+        TF_VAR_zone_ids: op://ci-cd/cloudflare-zone-config/ZONE_IDS
         OP_ENV_FILE: '.env'
 
     - name: Set Terraform variables

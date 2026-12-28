@@ -42,6 +42,11 @@ variable "spotify_refresh_token" {
   default     = ""
 }
 
+variable "zone_ids" {
+  type        = map(string)
+  description = "Cloudflare zone id for each domain"
+}
+
 variable "root_domain" {
   type        = string
   description = "The root domain for the route53 record"
