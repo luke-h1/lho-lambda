@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.3 - 2026-12-28
+
+This release has no user-facing changes.
+
 ## 1.0.0 - 2026-12-15
 
 ### Breaking changes
