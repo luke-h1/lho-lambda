@@ -10,6 +10,9 @@ inputs:
   aws-secret-access-key:
     description: "AWS secret access key to use"
     required: true
+  op-service-account-token:
+    description: "1Password service account token"
+    required: true
 runs:
   using: composite
   steps:
@@ -25,6 +28,15 @@ runs:
         aws-secret-access-key: ${{ inputs.aws-secret-access-key }}
         aws-region: eu-west-2
         mask-aws-account-id: true
+
+    - name: Load secrets
+      uses: 1password/load-secrets-action@dafbe7cb03502b260e2b2893c753c352eee545bf # v3.2.1
+      with:
+        export-env: true
+      env:
+        OP_SERVICE_ACCOUNT_TOKEN: ${{ inputs.op-service-account-token }}
+        CLOUDFLARE_API_TOKEN: op://ci-cd/lho-lambda/CLOUDFLARE_API_TOKEN
+        TF_VAR_zone_ids: op://ci-cd/cloudflare-zone-config/ZONE_IDS
 
     - name: Terraform init
       working-directory: terraform
